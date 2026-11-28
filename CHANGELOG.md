@@ -40,6 +40,12 @@ issue codes of 0.2.0. Code written for 0.2.0 runs unchanged.
   size.
 - `auto_width` too large for a float raises `SrcsetError`, as `Environment` does, instead
   of `OverflowError`.
+- `validate` reports a supported media feature with a value of the wrong type, such as
+  `(min-width: 600)` or `(orientation: sideways)`, and a `min-`/`max-` prefix on a
+  feature that takes none, as `invalid-sizes`. Media Queries 4 makes these unknown, and
+  `parse_sizes` already never matched them.
+- Container query units (`cqw`, `cqh`, `cqi`, `cqb`, `cqmin`, `cqmax`) resolve to the
+  small viewport units instead of making the entry invalid, as in browsers.
 - `srcset select --json` writes `null` for an infinite density instead of `Infinity`,
   which is not JSON.
 

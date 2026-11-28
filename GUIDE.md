@@ -105,9 +105,13 @@ print(parse_sizes("(min-height: 100px) 5px, 7px", Environment(width=1024)))
 ```
 
 Media features other than `width`, `height`, `aspect-ratio`, `orientation` and
-`resolution` evaluate to unknown, so their entry is skipped. A negative literal length is
-invalid, while a negative math result is clamped to zero, as CSS does for lengths that
-cannot be negative. A result that is infinite or not a number makes the entry invalid.
+`resolution` evaluate to unknown, so their entry is skipped. So does a supported feature
+with a value of the wrong type, such as `(min-width: 600)` without a unit, or a math
+function as a `resolution` value. A negative literal length is invalid, while a negative
+math result is clamped to zero, as CSS does for lengths that cannot be negative. A result
+that is infinite or not a number makes the entry invalid. Container units such as `cqw`
+fall back to the small viewport units, because no container applies to `sizes`. The
+trigonometric functions and angle units are not supported; an entry using them is skipped.
 
 `auto` stands for `auto_width` only when the value is `auto` or starts with `auto,` (ASCII
 case-insensitive) and `auto_width` is given; it must then be a finite number not below
@@ -167,6 +171,12 @@ descriptors are reported as `missing-sizes`. The codes are stable: `empty`,
 `zero-density`, `height-descriptor`, `mixed-descriptors`, `sizes-without-width`,
 `missing-sizes` and `invalid-sizes`. Messages are for people and may be reworded; quoted
 input in them is cut to 80 characters.
+
+`invalid-sizes` covers entries that do not parse, a supported media feature with a value
+of the wrong type or a `min-`/`max-` prefix it does not take, and sizes that are infinite
+or not a number when evaluated for a 1000 by 1000 pixel viewport (a value that divides
+by a viewport-dependent zero is only caught at that size). As browsers do, a math result
+below zero is accepted and clamped rather than reported.
 
 ```python
 from srcset import validate

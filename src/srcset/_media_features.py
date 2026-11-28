@@ -17,6 +17,7 @@ from ._model import Environment
 
 _RESOLUTION = {"dppx": 1.0, "x": 1.0, "dpi": 1 / 96, "dpcm": 2.54 / 96}
 _RANGE = ("width", "height", "aspect-ratio", "resolution")
+KNOWN_FEATURES = (*_RANGE, "orientation")
 _COMPARE: dict[str, Callable[[float, float], bool]] = {
     ":": lambda a, b: a == b,
     "=": lambda a, b: a == b,

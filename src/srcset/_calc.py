@@ -31,6 +31,9 @@ def unit_px(unit: str, env: Environment) -> float | None:
     font = unit[1:] if unit.startswith("r") and unit[1:] in _FONT else unit
     if font in _FONT:
         return _FONT[font] * env.font_size
+    # Container query units fall back to the small viewport units when no container
+    # applies, which is always the case for sizes.
+    unit = "sv" + unit[2:] if unit.startswith("cq") and len(unit) > 2 else unit
     axis = unit[1:] if unit[:1] in ("s", "l", "d") and len(unit) > 2 else unit
     width, height = env.width, env.height
     sizes = {"vw": width, "vi": width, "vh": height, "vb": height}

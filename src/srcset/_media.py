@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from ._css_reader import Token
 from ._css_values import Block, Value, ident, is_any_value, is_ws, strip
-from ._media_features import evaluate_feature
+from ._media_features import KNOWN_FEATURES, evaluate_feature
 from ._model import Environment
 
 Truth = bool | None
@@ -56,7 +56,10 @@ def _in_parens(value: Value, env: Environment, strict: bool) -> Truth:
             pass
         feature = _feature(strip(value.items))
         if feature is not None:
-            return evaluate_feature(*feature, env)
+            result = evaluate_feature(*feature, env)
+            if result is None and strict and _malformed(*feature):
+                raise Invalid
+            return result
     general = value.name is not None or value.opener == "("
     if general and not strict and is_any_value(value.items):
         return None
@@ -93,6 +96,19 @@ def _feature(items: list[Value]) -> Feature | None:
     if len(ops) == 2 and ops[0][0] == ops[1][0] != "=" and names[1] is not None:
         return (names[1], [(_FLIP[ops[0]], operands[0]), (ops[1], operands[2])])
     return None
+
+
+def _malformed(name: str, tests: list[tuple[str, list[Value]]]) -> bool:
+    """True when a supported feature has a value or prefix its grammar does not allow.
+
+    Called only after the feature evaluated to unknown in an environment that knows every
+    supported feature. A math function as a resolution is valid CSS that is not evaluated.
+    """
+    base = name[4:] if name.startswith(("min-", "max-")) else name
+    if base not in KNOWN_FEATURES:
+        return False
+    computed = any(isinstance(value, Block) for _, values in tests for value in values)
+    return not (base == "resolution" and computed)
 
 
 def _name(operand: list[Value]) -> str | None:

@@ -8,7 +8,16 @@ import pickle
 import pytest
 
 import srcset
-from srcset import Candidate, Environment, SrcsetError, build, parse, parse_sizes, select
+from srcset import (
+    Candidate,
+    Environment,
+    SrcsetError,
+    build,
+    parse,
+    parse_sizes,
+    select,
+    validate,
+)
 from srcset._cli import main
 
 
@@ -57,3 +66,37 @@ def test_public_classes_live_under_the_package_name() -> None:
         assert getattr(srcset, name).__module__ == "srcset"
     data = pickle.dumps(Candidate("a", 1), protocol=0)
     assert b"_model" not in data and pickle.loads(data) == Candidate("a", 1)
+
+
+@pytest.mark.parametrize(
+    "condition",
+    ["(min-width: 600)", "(orientation: sideways)", "(min-orientation: portrait)", "(width: red)"],
+)
+def test_validate_reports_a_wrong_value_for_a_supported_feature(condition: str) -> None:
+    issues = validate("a 1w", f"{condition} 50vw, 100vw")
+    assert [issue.code for issue in issues] == ["invalid-sizes"]
+    assert parse_sizes(f"{condition} 50vw, 100vw", Environment(1000, 800)) == 1000.0
+
+
+@pytest.mark.parametrize(
+    "condition",
+    [
+        "(min-width: 600px)",
+        "(min-width: 0)",
+        "(resolution: calc(1dppx))",
+        "(min-foo: 3)",
+        "(orientation)",
+        "(Min-Aspect-Ratio: 16/9)",
+        "(600px <= width < 9e9px)",
+    ],
+)
+def test_validate_still_accepts_valid_and_unknown_features(condition: str) -> None:
+    assert validate("a 1w", f"{condition} 50vw, 100vw") == []
+
+
+def test_container_units_fall_back_to_the_small_viewport() -> None:
+    env = Environment(1000, 800)
+    assert parse_sizes("50cqw", env) == 500.0 == parse_sizes("50svw", env)
+    assert parse_sizes("50cqmin", env) == 400.0
+    assert parse_sizes("10cqb", env) == 80.0
+    assert validate("a 1w", "50cqi") == []

@@ -103,9 +103,12 @@ duplicate-density: 2 candidates share the density 1
 - **Sizes.** Entries are read with a CSS tokenizer (comments, escapes, unclosed blocks).
   Lengths cover the absolute units (`px`, `cm`, `mm`, `q`, `in`, `pt`, `pc`), the font
   units `em`, `ex`, `ch`, `cap`, `ic` and `lh` with their root forms (`rem`, `rlh` and so
-  on), and the viewport units `vw`, `vh`, `vi`, `vb`, `vmin` and `vmax` with their `s`, `l`
-  and `d` forms. Math functions: `calc`, `min`, `max`, `clamp`, `abs`, `sign`, `round`,
-  `mod`, `rem`, `hypot`, `sqrt`, `pow`, `exp` and `log`, with the constants `e` and `pi`.
+  on), the viewport units `vw`, `vh`, `vi`, `vb`, `vmin` and `vmax` with their `s`, `l`
+  and `d` forms, and the container units `cqw`, `cqh`, `cqi`, `cqb`, `cqmin` and `cqmax`,
+  which fall back to the small viewport units as no container applies to `sizes`. Math
+  functions: `calc`, `min`, `max`, `clamp`, `abs`, `sign`, `round`, `mod`, `rem`, `hypot`,
+  `sqrt`, `pow`, `exp` and `log`, with the constants `e` and `pi`. The trigonometric
+  functions and angle units are not supported: an entry that uses them is skipped.
   A negative literal is invalid and a negative math result becomes 0. A result that is
   infinite or not a number (division by zero, for example) makes the entry invalid, which
   is what the web-platform-tests expect from browsers. `ex`, `ch`, `cap`, `ic` and `lh` use
@@ -113,9 +116,11 @@ duplicate-density: 2 candidates share the density 1
   more than 32 deep make their entry invalid.
 - **Media conditions.** `not`, `and`, `or`, nesting, the `min-` and `max-` forms and range
   syntax such as `(400px <= width < 800px)`, for `width`, `height`, `aspect-ratio`,
-  `orientation` and `resolution` (including `infinite`). Other features, and media types such as `screen`, never
-  match: the first are unknown under the three-valued logic of Media Queries 4, the second
-  are not allowed in `sizes`. A height-based condition is unknown while
+  `orientation` and `resolution` (including `infinite`). Other features, and media types
+  such as `screen`, never match: the first are unknown under the three-valued logic of
+  Media Queries 4, the second are not allowed in `sizes`. A supported feature with a value
+  of the wrong type, such as `(min-width: 600)`, is unknown too, and `validate` reports it;
+  a math function as a `resolution` value is unknown but valid. A height-based condition is unknown while
   `Environment.height` is `None`.
 - **`auto`.** When the value is `auto` or starts with `auto,` (any ASCII case), `auto`
   stands for `auto_width` if one is given: an image that allows auto-sizes, rendered at
