@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 from collections.abc import Sequence
 
@@ -54,7 +55,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             print("srcset: no image candidate", file=sys.stderr)
             return 1
         if args.json:
-            _say(json.dumps({"url": chosen.url, "density": chosen.density}))
+            # JSON has no infinity: a zero layout size gives null instead of a bare Infinity.
+            density = chosen.density if math.isfinite(chosen.density) else None
+            _say(json.dumps({"url": chosen.url, "density": density}))
         else:
             _say(chosen.url)
         return 0

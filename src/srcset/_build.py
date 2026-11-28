@@ -35,7 +35,8 @@ def _candidate(item: object) -> Candidate:
     if isinstance(item, Candidate):
         return item
     if not isinstance(item, tuple) or len(item) != 2:
-        raise TypeError(f"expected a Candidate or a (url, descriptor) pair, got {item!r:.80}")
+        kind = type(item).__name__
+        raise TypeError(f"expected a Candidate or a (url, descriptor) pair, got {kind}")
     url, descriptor = item
     if not isinstance(url, str) or not isinstance(descriptor, str):
         raise TypeError("url and descriptor must both be str")

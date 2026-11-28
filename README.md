@@ -101,7 +101,9 @@ duplicate-density: 2 candidates share the density 1
   width with a density, drop the candidate. Widths and heights are exact up to 100,000
   significant digits; longer ones are out of range.
 - **Sizes.** Entries are read with a CSS tokenizer (comments, escapes, unclosed blocks).
-  Lengths cover the absolute units, `em`, `rem`, and the viewport units with their `s`, `l`
+  Lengths cover the absolute units (`px`, `cm`, `mm`, `q`, `in`, `pt`, `pc`), the font
+  units `em`, `ex`, `ch`, `cap`, `ic` and `lh` with their root forms (`rem`, `rlh` and so
+  on), and the viewport units `vw`, `vh`, `vi`, `vb`, `vmin` and `vmax` with their `s`, `l`
   and `d` forms. Math functions: `calc`, `min`, `max`, `clamp`, `abs`, `sign`, `round`,
   `mod`, `rem`, `hypot`, `sqrt`, `pow`, `exp` and `log`, with the constants `e` and `pi`.
   A negative literal is invalid and a negative math result becomes 0. A result that is

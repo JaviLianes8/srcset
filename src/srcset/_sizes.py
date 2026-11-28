@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import math
 from collections.abc import Iterator
 from typing import NamedTuple
 
@@ -10,7 +9,7 @@ from ._calc import quantity
 from ._css_reader import Token
 from ._css_values import Value, comma_separated, ident, strip
 from ._media import Invalid, evaluate
-from ._model import Environment, SrcsetError
+from ._model import Environment, SrcsetError, _number
 
 AUTO = "auto"
 
@@ -101,8 +100,7 @@ _ASCII_LOWER = str.maketrans("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrst
 def _check_width(width: float | None) -> float | None:
     if width is None:
         return None
-    if isinstance(width, bool) or not isinstance(width, (int, float)):
-        raise TypeError(f"auto_width must be a number, got {type(width).__name__}")
-    if not math.isfinite(width) or width < 0:
-        raise SrcsetError(f"auto_width must be finite and not negative, got {width}")
-    return float(width)
+    number = _number("auto_width", width)
+    if number < 0:
+        raise SrcsetError(f"auto_width must not be negative, got {number}")
+    return number + 0.0

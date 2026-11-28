@@ -31,6 +31,10 @@ def _positive_int(name: str, value: object) -> None:
         raise SrcsetError(f"{name} has more than {MAX_DIGITS} digits")
 
 
+def _int_repr(value: int | None) -> str:
+    return "None" if value is None else int_text(value)
+
+
 def _number(name: str, value: object) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise TypeError(f"{name} must be a number, got {type(value).__name__}")
@@ -77,6 +81,14 @@ class Candidate:
                 raise SrcsetError("a candidate has either a density or a width, not both")
         if self.height is not None and self.width is None:
             raise SrcsetError("a height descriptor needs a width descriptor")
+
+    def __repr__(self) -> str:
+        # The generated repr would call repr() on the ints, which Python refuses past
+        # 4300 digits; widths and heights are valid up to MAX_DIGITS.
+        width, height = _int_repr(self.width), _int_repr(self.height)
+        return (
+            f"Candidate(url={self.url!r}, width={width}, density={self.density!r}, height={height})"
+        )
 
     @property
     def descriptor(self) -> str:

@@ -16,6 +16,12 @@ from ._validate import validate
 
 __version__ = "1.0.0"
 
+# Report the public classes under the package name, not the private module that holds
+# them: tracebacks and pickles then name srcset.Candidate, which every version resolves.
+for _public in (Candidate, Environment, ImageSource, Issue, SrcsetError):
+    _public.__module__ = __name__
+del _public
+
 __all__ = [
     "Candidate",
     "Environment",

@@ -28,8 +28,20 @@ issue codes of 0.2.0. Code written for 0.2.0 runs unchanged.
   drops the candidate, `validate` reports `invalid-descriptor`, and `build` and
   `Candidate` raise `SrcsetError`. Converting such values cost more than linear time, so a
   hostile attribute could stall the caller. Shorter values stay exact.
+- Public classes report `srcset` as their module, so tracebacks and pickles name
+  `srcset.Candidate` rather than a private module. Pickles from 0.2.0 still load.
 - Development status is Production/Stable. The source distribution lists its contents
   explicitly and leaves out repository-only files.
+
+### Fixed
+
+- The repr of a `Candidate` with a width or height of more than 4,300 digits no longer
+  raises `ValueError`, and `build` reports a wrong item type with `TypeError` whatever its
+  size.
+- `auto_width` too large for a float raises `SrcsetError`, as `Environment` does, instead
+  of `OverflowError`.
+- `srcset select --json` writes `null` for an infinite density instead of `Infinity`,
+  which is not JSON.
 
 ## [0.2.0] - 2026-10-22
 

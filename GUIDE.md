@@ -192,9 +192,10 @@ attribute text; they behave as browsers do with it.
 
 ## Command line
 
-`srcset parse VALUE` prints the candidates as JSON. `srcset select VALUE` prints the URL a
+`srcset parse VALUE` prints the candidates as JSON; a width or height of more than 400
+digits is written as a string of digits, so every JSON reader can take it. `srcset select VALUE` prints the URL a
 browser would fetch, with `--sizes`, `--src`, `--width` (1280 by default), `--height`,
-`--dpr` and `--json`; it exits 1 when there is no candidate and 2 for an invalid
+`--dpr` and `--json` (the density is `null` when it is infinite); it exits 1 when there is no candidate and 2 for an invalid
 environment. `srcset check VALUE [--sizes SIZES]` prints one `code: message` line per
 issue and exits 1 when there is any. `python -m srcset` is the same program.
 
