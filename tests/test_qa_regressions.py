@@ -100,3 +100,10 @@ def test_container_units_fall_back_to_the_small_viewport() -> None:
     assert parse_sizes("50cqmin", env) == 400.0
     assert parse_sizes("10cqb", env) == 80.0
     assert validate("a 1w", "50cqi") == []
+
+
+@pytest.mark.parametrize("ratio", ["1/0", "0/0", "0/1", "16 / 9"])
+def test_degenerate_ratios_are_valid_conditions(ratio: str) -> None:
+    for name in ("aspect-ratio", "min-aspect-ratio", "max-aspect-ratio"):
+        assert validate("a 1w", f"({name}: {ratio}) 10px, 20px") == []
+    assert validate("a 1w", "(aspect-ratio: 16px/9) 10px, 20px")[0].code == "invalid-sizes"

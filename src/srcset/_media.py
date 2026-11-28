@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from ._css_reader import Token
 from ._css_values import Block, Value, ident, is_any_value, is_ws, strip
-from ._media_features import KNOWN_FEATURES, evaluate_feature
+from ._media_features import KNOWN_FEATURES, evaluate_feature, ratio_parts
 from ._model import Environment
 
 Truth = bool | None
@@ -57,7 +57,7 @@ def _in_parens(value: Value, env: Environment, strict: bool) -> Truth:
         feature = _feature(strip(value.items))
         if feature is not None:
             result = evaluate_feature(*feature, env)
-            if result is None and strict and _malformed(*feature):
+            if result is None and strict and _malformed(*feature, env):
                 raise Invalid
             return result
     general = value.name is not None or value.opener == "("
@@ -98,7 +98,7 @@ def _feature(items: list[Value]) -> Feature | None:
     return None
 
 
-def _malformed(name: str, tests: list[tuple[str, list[Value]]]) -> bool:
+def _malformed(name: str, tests: list[tuple[str, list[Value]]], env: Environment) -> bool:
     """True when a supported feature has a value or prefix its grammar does not allow.
 
     Called only after the feature evaluated to unknown in an environment that knows every
@@ -108,6 +108,8 @@ def _malformed(name: str, tests: list[tuple[str, list[Value]]]) -> bool:
     if base not in KNOWN_FEATURES:
         return False
     computed = any(isinstance(value, Block) for _, values in tests for value in values)
+    if base == "aspect-ratio":
+        return any(ratio_parts(values, env) is None for _, values in tests)
     return not (base == "resolution" and computed)
 
 

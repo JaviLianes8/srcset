@@ -173,7 +173,8 @@ descriptors are reported as `missing-sizes`. The codes are stable: `empty`,
 input in them is cut to 80 characters.
 
 `invalid-sizes` covers entries that do not parse, a supported media feature with a value
-of the wrong type or a `min-`/`max-` prefix it does not take, and sizes that are infinite
+of the wrong type, an infinite value or a `min-`/`max-` prefix it does not take (a
+degenerate ratio such as `1/0` is accepted), and sizes that are infinite
 or not a number when evaluated for a 1000 by 1000 pixel viewport (a value that divides
 by a viewport-dependent zero is only caught at that size). As browsers do, a math result
 below zero is accepted and clamped rather than reported.
