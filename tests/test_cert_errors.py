@@ -88,6 +88,7 @@ def test_error_messages_stay_short_for_huge_input() -> None:
 
 
 def test_widths_keep_exact_values_up_to_the_digit_ceiling() -> None:
+    assert MAX_DIGITS == 100_000  # the ceiling documented in README, GUIDE and CHANGELOG
     top = "9" * MAX_DIGITS
     (candidate,) = parse(f"a.png {top}w {top}h")
     assert candidate.width == 10**MAX_DIGITS - 1 == candidate.height
