@@ -22,13 +22,16 @@ class SrcsetError(ValueError):
     """
 
 
-def _positive_int(name: str, value: object) -> None:
+def _positive_int(name: str, value: object) -> int:
     if isinstance(value, bool) or not isinstance(value, int):
         raise TypeError(f"{name} must be an int, got {type(value).__name__}")
+    # The plain int, so a subclass cannot change the comparisons or the stored value.
+    value = int.__int__(value)
     if value <= 0:
         raise SrcsetError(f"{name} must be greater than zero")
     if value >= LIMIT:
         raise SrcsetError(f"{name} has more than {MAX_DIGITS} digits")
+    return value
 
 
 def _int_repr(value: int | None) -> str:
@@ -39,7 +42,7 @@ def _number(name: str, value: object) -> float:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise TypeError(f"{name} must be a number, got {type(value).__name__}")
     try:
-        number = float(value)
+        number = int.__float__(value) if isinstance(value, int) else float.__float__(value)
     except OverflowError:
         raise SrcsetError(f"{name} is too large") from None
     if not math.isfinite(number):
@@ -69,9 +72,9 @@ class Candidate:
         if not isinstance(self.url, str):
             raise TypeError(f"url must be a str, got {type(self.url).__name__}")
         if self.width is not None:
-            _positive_int("width", self.width)
+            object.__setattr__(self, "width", _positive_int("width", self.width))
         if self.height is not None:
-            _positive_int("height", self.height)
+            object.__setattr__(self, "height", _positive_int("height", self.height))
         if self.density is not None:
             density = _number("density", self.density)
             if density < 0:

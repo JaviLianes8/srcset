@@ -7,6 +7,7 @@ import json
 import math
 import sys
 from collections.abc import Sequence
+from typing import NoReturn
 
 from ._model import Environment, SrcsetError
 from ._numbers import int_text
@@ -15,8 +16,22 @@ from ._select import select
 from ._validate import validate
 
 
+class _Parser(argparse.ArgumentParser):
+    def error(self, message: str) -> NoReturn:
+        # argparse quotes the offending argument in full; keep the diagnostic short.
+        self.print_usage(sys.stderr)
+        self.exit(2, f"{self.prog}: error: {message:.200}\n")
+
+
+def _float(text: str) -> float:
+    try:
+        return float(text)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"invalid number: {text!r:.80}") from None
+
+
 def _parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(prog="srcset", description="Read HTML srcset and sizes.")
+    parser = _Parser(prog="srcset", description="Read HTML srcset and sizes.")
     commands = parser.add_subparsers(dest="command", required=True)
     read = commands.add_parser("parse", help="print the candidates as JSON")
     read.add_argument("srcset")
@@ -24,9 +39,9 @@ def _parser() -> argparse.ArgumentParser:
     pick.add_argument("srcset")
     pick.add_argument("--sizes", default="", help="the sizes attribute")
     pick.add_argument("--src", default="", help="the src attribute, used as 1x")
-    pick.add_argument("--width", type=float, default=1280.0, help="viewport width in px")
-    pick.add_argument("--height", type=float, default=None, help="viewport height in px")
-    pick.add_argument("--dpr", type=float, default=1.0, help="device pixel ratio")
+    pick.add_argument("--width", type=_float, default=1280.0, help="viewport width in px")
+    pick.add_argument("--height", type=_float, default=None, help="viewport height in px")
+    pick.add_argument("--dpr", type=_float, default=1.0, help="device pixel ratio")
     pick.add_argument("--json", action="store_true", help="print URL and density as JSON")
     check = commands.add_parser("check", help="list authoring errors; exit 1 if any")
     check.add_argument("srcset")

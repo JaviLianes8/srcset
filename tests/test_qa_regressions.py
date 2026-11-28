@@ -107,3 +107,34 @@ def test_degenerate_ratios_are_valid_conditions(ratio: str) -> None:
     for name in ("aspect-ratio", "min-aspect-ratio", "max-aspect-ratio"):
         assert validate("a 1w", f"({name}: {ratio}) 10px, 20px") == []
     assert validate("a 1w", "(aspect-ratio: 16px/9) 10px, 20px")[0].code == "invalid-sizes"
+
+
+@pytest.mark.parametrize(
+    "argv",
+    [
+        ["select", "a 1x", "--width", "q" * 30_000],
+        ["z" * 30_000],
+        ["select", "a", "--dpr", "x" * 9],
+    ],
+)
+def test_cli_usage_errors_stay_short(argv: list[str], capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit) as stopped:
+        main(argv)
+    assert stopped.value.code == 2
+    assert len(capsys.readouterr().err) < 600
+
+
+def test_int_subclasses_are_stored_as_plain_values() -> None:
+    class Sly(int):
+        def __le__(self, other: object) -> bool:
+            return False
+
+        def __float__(self) -> float:
+            raise ZeroDivisionError
+
+    with pytest.raises(SrcsetError):
+        Candidate("a", Sly(-5))
+    candidate = Candidate("a", Sly(5), height=Sly(3))
+    assert type(candidate.width) is int and type(candidate.height) is int
+    assert Environment(Sly(3)).width == 3.0
+    assert Candidate("a", density=Sly(2)).density == 2.0

@@ -115,7 +115,9 @@ trigonometric functions and angle units are not supported; an entry using them i
 
 `auto` stands for `auto_width` only when the value is `auto` or starts with `auto,` (ASCII
 case-insensitive) and `auto_width` is given; it must then be a finite number not below
-zero. Otherwise `auto` is skipped and the next entry applies.
+zero. Otherwise `auto` is skipped and the next entry applies, and `auto_width` is not
+looked at. Work grows linearly with the length of the value; the CSS reader costs a few
+microseconds per character, so a megabyte of `sizes` takes seconds.
 
 ```python
 from srcset import Environment, parse_sizes
@@ -209,7 +211,8 @@ VALUE` prints the URL a browser would fetch, with `--sizes`, `--src`, `--width` 
 default), `--height`, `--dpr` and `--json` (the density is `null` when it is infinite); it
 exits 1 when there is no candidate and 2 for an invalid environment. `srcset check VALUE
 [--sizes SIZES]` prints one `code: message` line per issue and exits 1 when there is any.
-`python -m srcset` is the same program.
+`python -m srcset` is the same program. Usage errors exit 2 with a short message;
+an argument quoted in it is cut to 80 characters.
 
 ## Upgrade from 0.2.0
 

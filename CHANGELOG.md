@@ -46,6 +46,11 @@ issue codes of 0.2.0. Code written for 0.2.0 runs unchanged.
   `parse_sizes` already never matched them.
 - Container query units (`cqw`, `cqh`, `cqi`, `cqb`, `cqmin`, `cqmax`) resolve to the
   small viewport units instead of making the entry invalid, as in browsers.
+- Command line usage errors cut the quoted argument to 80 characters instead of
+  repeating it in full.
+- `Candidate` and `Environment` store plain `int` and `float` values, so a subclass
+  with its own comparisons or conversions cannot slip a negative width through or raise
+  its own exception.
 - `srcset select --json` writes `null` for an infinite density instead of `Infinity`,
   which is not JSON.
 
