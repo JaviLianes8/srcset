@@ -30,7 +30,7 @@ def parse_descriptors(tokens: Sequence[str]) -> Descriptors | None:
             if width is not None or density is not None:
                 error = True
             value = to_int(body)
-            if value == 0:
+            if not value:
                 error = True
             else:
                 width = value
@@ -46,7 +46,7 @@ def parse_descriptors(tokens: Sequence[str]) -> Descriptors | None:
             if height is not None or density is not None:
                 error = True
             value = to_int(body)
-            if value == 0:
+            if not value:
                 error = True
             else:
                 height = value

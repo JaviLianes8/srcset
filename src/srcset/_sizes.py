@@ -59,6 +59,12 @@ def parse_sizes(value: str, environment: Environment, *, auto_width: float | Non
     and ``100vw`` is the fallback. ``auto`` stands for ``auto_width`` when one is given
     and the value is ``auto`` or starts with ``auto,`` (an image that allows auto-sizes,
     rendered at that width); otherwise it is skipped.
+
+    >>> from srcset import Environment
+    >>> parse_sizes("(max-width: 600px) 100vw, 50vw", Environment(width=800))
+    400.0
+    >>> parse_sizes("auto, 100vw", Environment(width=800), auto_width=300)
+    300.0
     """
     if not isinstance(value, str):
         raise TypeError(f"sizes value must be a str, got {type(value).__name__}")

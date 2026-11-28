@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "srcset"
-version = "0.2.0"
+version = "1.0.0"
 description = "Parse, build, check and resolve the HTML srcset and sizes attributes like a browser"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -16,7 +16,7 @@ keywords = [
     "image", "parser",
 ]
 classifiers = [
-    "Development Status :: 4 - Beta",
+    "Development Status :: 5 - Production/Stable",
     "Environment :: Console",
     "Intended Audience :: Developers",
     "Operating System :: OS Independent",
@@ -34,14 +34,14 @@ classifiers = [
 dependencies = []
 
 [project.optional-dependencies]
-dev = ["ruff", "mypy", "pytest", "build", "twine"]
+dev = ["ruff", "mypy", "pytest", "pytest-timeout", "build", "twine"]
 
 [project.scripts]
 srcset = "srcset._cli:main"
 
 [project.urls]
 Homepage = "https://lianes8studio.com"
-Repository = "https://github.com/JaviLianes8/srcset"
+Source = "https://github.com/JaviLianes8/srcset"
 Issues = "https://github.com/JaviLianes8/srcset/issues"
 Changelog = "https://github.com/JaviLianes8/srcset/blob/main/CHANGELOG.md"
 LinkedIn = "https://www.linkedin.com/in/jlianes/"
@@ -50,8 +50,23 @@ Funding = "https://buymeacoffee.com/jlianesglrs"
 [tool.hatch.build.targets.wheel]
 packages = ["src/srcset"]
 
+[tool.hatch.build.hooks.custom]
+path = "scripts/_build_hook.py"
+
 [tool.hatch.build.targets.sdist]
-exclude = ["IMPROVEMENTS-round*.md", "tests/upstream/*.html", ".github"]
+ignore-vcs = true
+include = ["/src", "/tests", "/scripts", "/*.md", "/requirements-dev.txt", "/pyproject.toml", "/LICENSE"]
+# Third-party test files are fetched locally and never shipped; only their manifest is.
+exclude = [
+    ".github",
+    "IMPROVEMENTS-round*.md",
+    "CERT-*.md",
+    ".gitignore",
+    ".gitattributes",
+    "tests/upstream/*.html",
+    "**/__pycache__",
+    "**/*.pyc",
+]
 
 [tool.ruff]
 line-length = 100
@@ -68,3 +83,4 @@ strict = true
 testpaths = ["tests"]
 pythonpath = ["src"]
 addopts = "-q"
+timeout = 300

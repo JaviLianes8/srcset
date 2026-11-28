@@ -13,9 +13,18 @@ _FLOATING_POINT = re.compile(r"-?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:[eE][-+]?[0-
 # 640 digits); converting in chunks keeps the HTML rule, which sets no length limit.
 _CHUNK = 512
 
+# Exact conversion costs more than linear time in the digit count, so a hostile value with
+# millions of digits would stall the caller. Past this many significant digits a width or
+# height is treated as out of range, as browsers treat a value that overflows their integers.
+MAX_DIGITS = 100_000
+LIMIT = 10**MAX_DIGITS
 
-def to_int(digits: str) -> int:
-    """Exact value of a string of ASCII digits of any length."""
+
+def to_int(digits: str) -> int | None:
+    """Exact value of a string of ASCII digits, ``None`` past ``MAX_DIGITS`` significant ones."""
+    digits = digits.lstrip("0") or "0"
+    if len(digits) > MAX_DIGITS:
+        return None
     value = 0
     for start in range(0, len(digits), _CHUNK):
         chunk = digits[start : start + _CHUNK]

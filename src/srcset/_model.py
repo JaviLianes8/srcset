@@ -6,11 +6,20 @@ import math
 from dataclasses import dataclass
 from typing import NamedTuple
 
-from ._numbers import format_density, int_text
+from ._numbers import LIMIT, MAX_DIGITS, format_density, int_text
 
 
 class SrcsetError(ValueError):
-    """Raised when a value cannot be expressed as, or read from, a srcset attribute."""
+    """Raised when a value cannot be expressed as, or read from, a srcset attribute.
+
+    It is a ``ValueError``; wrong argument types raise ``TypeError`` instead.
+
+    >>> from srcset import Candidate
+    >>> Candidate("a.png", width=0)  # doctest: +IGNORE_EXCEPTION_DETAIL
+    Traceback (most recent call last):
+    ...
+    SrcsetError: width must be greater than zero
+    """
 
 
 def _positive_int(name: str, value: object) -> None:
@@ -18,6 +27,8 @@ def _positive_int(name: str, value: object) -> None:
         raise TypeError(f"{name} must be an int, got {type(value).__name__}")
     if value <= 0:
         raise SrcsetError(f"{name} must be greater than zero")
+    if value >= LIMIT:
+        raise SrcsetError(f"{name} has more than {MAX_DIGITS} digits")
 
 
 def _number(name: str, value: object) -> float:
@@ -38,6 +49,11 @@ class Candidate:
 
     ``height`` is the future-compatible ``h`` descriptor, which browsers accept only next
     to a width. A candidate with no descriptor stands for ``1x``.
+
+    >>> Candidate("a.png", 320)
+    Candidate(url='a.png', width=320, density=None, height=None)
+    >>> Candidate("b.png", density=2).density
+    2.0
     """
 
     url: str
@@ -64,7 +80,13 @@ class Candidate:
 
     @property
     def descriptor(self) -> str:
-        """The descriptors as written in a srcset value, ``""`` when there are none."""
+        """The descriptors as written in a srcset value, ``""`` when there are none.
+
+        >>> Candidate("a.png", 320, height=200).descriptor
+        '320w 200h'
+        >>> Candidate("b.png", density=1.5).descriptor
+        '1.5x'
+        """
         if self.density is not None:
             return format_density(self.density)
         parts = [int_text(self.width) + "w"] if self.width is not None else []
@@ -79,6 +101,9 @@ class Environment:
 
     Lengths are CSS pixels. ``height`` may be ``None`` when it is not known; media
     conditions that need it then evaluate to unknown and do not match.
+
+    >>> Environment(width=390, height=844, density=3)
+    Environment(width=390.0, height=844.0, density=3.0, font_size=16.0)
     """
 
     width: float
@@ -98,14 +123,22 @@ class Environment:
 
 
 class ImageSource(NamedTuple):
-    """A URL from a normalized source set and the pixel density it stands for."""
+    """A URL from a normalized source set and the pixel density it stands for.
+
+    >>> ImageSource("a.png", 2.0).density
+    2.0
+    """
 
     url: str
     density: float
 
 
 class Issue(NamedTuple):
-    """An authoring error: a stable ``code`` and a readable ``message``."""
+    """An authoring error: a stable ``code`` and a readable ``message``.
+
+    >>> Issue("empty", "srcset needs at least one image candidate").code
+    'empty'
+    """
 
     code: str
     message: str

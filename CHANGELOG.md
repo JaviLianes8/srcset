@@ -6,7 +6,32 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-## [0.2.0]
+## [1.0.0] - 2026-11-28
+
+### Stable
+
+The public API is stable from this release and follows Semantic Versioning: `parse`,
+`build`, `parse_sizes`, `source_set`, `select`, `validate`, `Candidate`, `Environment`,
+`ImageSource`, `Issue` and `SrcsetError`, with the signatures, defaults, error types and
+issue codes of 0.2.0. Code written for 0.2.0 runs unchanged.
+
+### Added
+
+- Runnable examples in the docstring of every public name, checked by the tests.
+- `GUIDE.md`: the behaviour in detail, edge cases, errors and the upgrade from 0.2.0.
+- Tests: pinned 0.2.0 signatures, seeded property tests and input scaling checks, and an
+  installed-wheel test that upgrades the published 0.2.0 in place.
+
+### Changed
+
+- Widths and heights longer than 100,000 significant digits are out of range: `parse`
+  drops the candidate, `validate` reports `invalid-descriptor`, and `build` and
+  `Candidate` raise `SrcsetError`. Converting such values cost more than linear time, so a
+  hostile attribute could stall the caller. Shorter values stay exact.
+- Development status is Production/Stable. The source distribution lists its contents
+  explicitly and leaves out repository-only files.
+
+## [0.2.0] - 2026-10-22
 
 ### Added
 

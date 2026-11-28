@@ -1,4 +1,9 @@
-"""Parse, build, check and resolve the HTML srcset and sizes attributes like a browser."""
+"""Parse, build, check and resolve the HTML srcset and sizes attributes like a browser.
+
+>>> import srcset
+>>> srcset.select("a.png 1x, b.png 2x", srcset.Environment(width=800, density=2)).url
+'b.png'
+"""
 
 from __future__ import annotations
 
@@ -9,7 +14,7 @@ from ._select import select, source_set
 from ._sizes import parse_sizes
 from ._validate import validate
 
-__version__ = "0.2.0"
+__version__ = "1.0.0"
 
 __all__ = [
     "Candidate",

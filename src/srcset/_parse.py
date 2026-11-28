@@ -12,6 +12,11 @@ def parse(value: str) -> list[Candidate]:
 
     Candidates whose descriptors are invalid, repeated or contradictory are dropped, as
     browsers drop them; nothing raises for a malformed value.
+
+    >>> [c.descriptor for c in parse("a.png 1x, b.png 2x, c.png 1.x")]
+    ['1x', '2x']
+    >>> parse("photo.jpg 640w 480h")
+    [Candidate(url='photo.jpg', width=640, density=None, height=480)]
     """
     if not isinstance(value, str):
         raise TypeError(f"srcset value must be a str, got {type(value).__name__}")

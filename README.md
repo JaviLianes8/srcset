@@ -11,7 +11,10 @@ and a device pixel ratio.
 pip install srcset
 ```
 
-Python 3.10 or newer, no dependencies.
+Python 3.10 or newer, no dependencies. The API is stable from 1.0.0 and follows Semantic
+Versioning. The [guide](https://github.com/JaviLianes8/srcset/blob/main/GUIDE.md) covers
+the behaviour in detail; changes are in the
+[changelog](https://github.com/JaviLianes8/srcset/blob/main/CHANGELOG.md).
 
 ## Usage
 
@@ -95,7 +98,8 @@ duplicate-density: 2 candidates share the density 1
   density is a valid HTML floating-point number followed by `x` (`.5x` and `1e1x` are fine,
   `1.x`, `+1x` and `1X` are not), with only ASCII digits. `0x` is kept, as browsers keep it.
   The `h` descriptor is accepted only next to a width. Two descriptors of one kind, or a
-  width with a density, drop the candidate.
+  width with a density, drop the candidate. Widths and heights are exact up to 100,000
+  significant digits; longer ones are out of range.
 - **Sizes.** Entries are read with a CSS tokenizer (comments, escapes, unclosed blocks).
   Lengths cover the absolute units, `em`, `rem`, and the viewport units with their `s`, `l`
   and `d` forms. Math functions: `calc`, `min`, `max`, `clamp`, `abs`, `sign`, `round`,
@@ -131,6 +135,11 @@ media conditions), and the density arithmetic that ties the two together. This l
 implements the WHATWG algorithms for all three steps, typed and without dependencies, and
 checks itself against the web-platform-tests cases that browsers run.
 
+Python HTML parsers, `html.parser` in the standard library included, hand the attribute
+over as one string. On npm, `parse-srcset` (1.0.2) and `srcset` (5.0.3) parse and write
+the `srcset` value; their documentation does not cover `sizes` or choosing an image
+(checked on 2026-11-28).
+
 ## Standards
 
 - WHATWG HTML: parsing a srcset attribute, parsing a sizes attribute, creating and
@@ -152,7 +161,7 @@ records where they come from, and their tests skip until the script has fetched 
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](https://github.com/JaviLianes8/srcset/blob/main/LICENSE).
 
 ## Links
 

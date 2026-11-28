@@ -26,6 +26,11 @@ def validate(srcset: str, sizes: str | None = None) -> list[Issue]:
     """List the authoring errors in a srcset value and, if given, its sizes value.
 
     ``sizes=None`` means the attribute is absent. An empty list means the pair conforms.
+
+    >>> validate("a.png 1x, b.png 1x")
+    [Issue(code='duplicate-density', message='2 candidates share the density 1')]
+    >>> validate("a.png 400w", sizes="100vw")
+    []
     """
     if not isinstance(srcset, str):
         raise TypeError(f"srcset value must be a str, got {type(srcset).__name__}")

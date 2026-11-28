@@ -22,6 +22,11 @@ def source_set(
     A width candidate gets ``width / size`` where the size comes from ``sizes``; a bare
     candidate is ``1x``. ``src`` joins as ``1x`` when nothing else is ``1x`` and no candidate
     has a width. Later entries with a density already present are dropped.
+
+    >>> source_set("a.png 400w, b.png 800w", Environment(width=800), sizes="50vw")
+    [ImageSource(url='a.png', density=1.0), ImageSource(url='b.png', density=2.0)]
+    >>> source_set("a.png 2x", Environment(width=800), src="fallback.png")
+    [ImageSource(url='a.png', density=2.0), ImageSource(url='fallback.png', density=1.0)]
     """
     if not isinstance(src, str):
         raise TypeError(f"src must be a str, got {type(src).__name__}")
@@ -62,6 +67,11 @@ def select(
     The standard leaves the final choice to the browser; this picks the lowest density
     that covers ``environment.density`` and, when none does, the highest density, which
     is what browsers do on a first load.
+
+    >>> select("a.png 400w, b.png 800w", Environment(width=800, density=2), sizes="50vw")
+    ImageSource(url='b.png', density=2.0)
+    >>> select("", Environment(width=800)) is None
+    True
     """
     sources = source_set(srcset, environment, sizes=sizes, src=src, auto_width=auto_width)
     if not sources:
