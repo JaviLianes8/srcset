@@ -55,7 +55,5 @@ def test_select_json_writes_null_for_an_infinite_density(
 def test_public_classes_live_under_the_package_name() -> None:
     for name in ("Candidate", "Environment", "ImageSource", "Issue", "SrcsetError"):
         assert getattr(srcset, name).__module__ == "srcset"
-    assert b"srcset\nCandidate" in pickle.dumps(Candidate("a", 1), protocol=0) or (
-        b"srcset" in pickle.dumps(Candidate("a", 1))
-        and b"_model" not in pickle.dumps(Candidate("a", 1))
-    )
+    data = pickle.dumps(Candidate("a", 1), protocol=0)
+    assert b"_model" not in data and pickle.loads(data) == Candidate("a", 1)
