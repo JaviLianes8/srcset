@@ -146,3 +146,28 @@ def test_cli_check_treats_empty_sizes_as_present(capsys: pytest.CaptureFixture[s
     assert main(["check", "a.png 1x", "--sizes", ""]) == 1
     assert "invalid-sizes" in capsys.readouterr().out
     assert main(["check", "a.png 1x"]) == 0
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "calc(round( up, 2.5) * 100px)",
+        "calc(round(up , 2.5) * 100px)",
+        "calc(round( up ,2.5 ) * 100px)",
+    ],
+)
+def test_round_arguments_ignore_surrounding_whitespace(value: str) -> None:
+    assert parse_sizes(value, Environment(800)) == 300.0
+
+
+def test_duplicate_issues_follow_first_appearance() -> None:
+    density = validate("b.png 2x, c.png 2x, a.png 1x, d.png 1x")
+    assert [i.message for i in density] == [
+        "2 candidates share the density 2",
+        "2 candidates share the density 1",
+    ]
+    width = validate("b 20w, c 20w, a 10w, d 10w", sizes="1px")
+    assert [i.message for i in width] == [
+        "2 candidates share the width 20",
+        "2 candidates share the width 10",
+    ]
