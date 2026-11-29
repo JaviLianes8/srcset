@@ -79,3 +79,23 @@ def test_crlf_after_a_backslash_and_one_space_after_a_hex_escape() -> None:
     assert parse_sizes('(width > 1px) or (x: "a' + BS + '\r\nb") 10px, 20px', ENV) == 10.0
     assert parse_sizes("1" + BS + "70 x", ENV) == 1.0
     assert parse_sizes("1" + BS + "70  x", ENV) == 800.0
+
+
+@pytest.mark.parametrize(
+    ("value", "px"),
+    [
+        ("calc(1px / round(infinity, 5) + 5px)", 5.0),
+        ("calc(1px * round(up, 0, infinity) + 5px)", 5.0),
+        ("calc(1px * round(down, 0, infinity) + 5px)", 5.0),
+        ("calc(1px / round(infinity, infinity) + 5px), 7px", 7.0),
+        ("calc(1px / round(infinity, 0) + 5px), 7px", 7.0),
+        ("calc(1px * sign(pow(-10, 400)) + 5px)", 6.0),
+        ("calc(1px * sign(pow(-10, 401)) + 5px)", 4.0),
+        ("calc(1px * mod(0, infinity) + 5px)", 5.0),
+        ("calc(1px * mod(-5 * 0, infinity) + 5px), 7px", 7.0),
+        ("calc(1px / pow(0, -1) + 5px)", 5.0),
+        ("calc(1px / log(0) + 5px)", 5.0),
+    ],
+)
+def test_signed_zeros_and_infinities_in_math_functions(value: str, px: float) -> None:
+    assert parse_sizes(value, ENV) == px

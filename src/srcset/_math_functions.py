@@ -27,8 +27,10 @@ def _numbers(args: list[Quantity]) -> bool:
 def _round(strategy: str, a: float, b: float) -> float:
     # A zero step divides by zero; apply() turns that into NaN, which is invalid. The
     # multiples of -b are those of b, so only the size of the step matters.
+    if b == 0 or (math.isinf(a) and math.isinf(b)):
+        return math.nan
     b = abs(b)
-    if math.isinf(a) and not math.isinf(b):
+    if math.isinf(a):
         return a
     if math.isinf(b) and not math.isinf(a):
         return _round_to_infinite_step(strategy, a)
@@ -107,10 +109,16 @@ def _apply(name: str, args: list[Quantity], strategy: str) -> Quantity | None:
             return (_modulo(values[0], values[1], name == "rem"), kind)
         if name in _UNARY_NUMBER and len(args) == 1 and _numbers(args):
             return (_UNARY_NUMBER[name](values[0]), False)
+        if name == "pow" and len(args) == 2 and _numbers(args) and values[0] == 0 < -values[1]:
+            # pow(0, negative) is an infinity, negative only for -0 and an odd integer power.
+            odd = float(values[1]).is_integer() and values[1] % 2 == 1
+            return (math.copysign(math.inf, values[0]) if odd else math.inf, False)
         if name == "pow" and len(args) == 2 and _numbers(args):
             return (math.pow(values[0], values[1]), False)
         if name == "log" and len(args) in (1, 2) and _numbers(args):
             base = values[1] if len(args) == 2 else math.e
+            if values[0] == 0 and base > 1:
+                return (-math.inf, False)
             return (math.log(values[0]) / math.log(base), False)
     except OverflowError:
         # pow() and exp() overflow towards an infinity, which a later step may still bring

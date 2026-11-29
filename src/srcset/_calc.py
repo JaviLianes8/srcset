@@ -119,7 +119,9 @@ def _sum(items: list[Value], env: Environment) -> Quantity | None:
         value = _product(strip(term), env)
         if value is None or (total is not None and total[1] != value[1]):
             return None
-        total = (sign * value[0] + (total[0] if total else 0.0), value[1])
+        # The first term is taken as it is, so a negative zero keeps its sign.
+        signed = sign * value[0]
+        total = (signed if total is None else total[0] + signed, value[1])
     return total
 
 

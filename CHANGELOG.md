@@ -56,7 +56,8 @@ issue codes of 0.2.0. Code written for 0.2.0 runs unchanged.
   turn it into a number.
 - Infinities pass through nested math functions, as CSS Values 4 says: only an infinite or
   NaN result at the top level makes the size invalid. `round()`, `mod()` and `rem()` with
-  an infinite step, and `pow()` and `exp()` overflows, follow the specification.
+  an infinite or zero step, `pow()` and `log()` of zero, `pow()` and `exp()` overflows,
+  and negative zero in sums follow the specification.
 - `round()` with a negative step rounds in the direction its strategy names; the sign of
   the step no longer flips `up` and `down`.
 - `srcset select --json` writes `null` for an infinite density instead of `Infinity`,

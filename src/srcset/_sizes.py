@@ -38,7 +38,7 @@ def source_size_value(value: Value, env: Environment) -> float | str | None:
         return 0.0 if literal and number == 0 else None
     if isinstance(value, Token):
         return None if number < 0 else number + 0.0
-    return max(number, 0.0)
+    return max(number, 0.0) + 0.0
 
 
 def entries(value: str, env: Environment) -> Iterator[SourceSize]:

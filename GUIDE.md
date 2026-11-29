@@ -129,6 +129,14 @@ print(parse_sizes("auto, 50vw", laptop), parse_sizes("auto, 50vw", laptop, auto_
 # 512.0 320.0
 ```
 
+### Known limitations
+
+The CSS math functions follow CSS Values 4, including infinities, NaN and signed zeros,
+for the cases the tests pin. Unusual combinations of these special values inside nested
+math functions are not exhaustively checked against the specification; they have no
+practical use in a `sizes` attribute. Trigonometric functions and angle units are not
+supported, and font-relative units other than `em` and `rem` use fixed ratios.
+
 ## Source sets and selection
 
 `source_set(srcset, environment, *, sizes="", src="", auto_width=None)` gives every
