@@ -81,3 +81,24 @@ def test_build_takes_only_two_item_tuples(item: object) -> None:
 )
 def test_extra_comma_messages(value: str, message: str) -> None:
     assert [(i.code, i.message) for i in validate(value)] == [("extra-comma", message)]
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "(width > 1px) (width > 9000px) 10px",
+        "(width > 1px) (width > 9000px) (width > 9000px) 10px",
+        "(orientation: portrait foo) 10px",
+        "calc(50% * 2px)",
+        "50%",
+    ],
+)
+def test_invalid_conditions_and_percentages(value: str) -> None:
+    env = Environment(800, 1000)
+    assert parse_sizes(f"{value}, 20px", env) == 20.0
+    assert "invalid-sizes" in [issue.code for issue in validate("a.png 1w", sizes=f"{value}, 20px")]
+
+
+def test_srcset_issues_come_before_sizes_issues() -> None:
+    codes = [issue.code for issue in validate("a.png 1x", sizes="50vw, 100vw")]
+    assert codes == ["sizes-without-width", "invalid-sizes"]

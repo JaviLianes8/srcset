@@ -190,3 +190,10 @@ def test_type_errors_name_the_argument() -> None:
     for call, message in cases:
         with pytest.raises(TypeError, match=message):
             call()
+
+
+def test_usage_errors_go_to_stderr(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit):
+        main(["select"])
+    out, err = capsys.readouterr()
+    assert out == "" and "usage:" in err
