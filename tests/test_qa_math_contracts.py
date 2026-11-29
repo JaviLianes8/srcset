@@ -13,6 +13,11 @@ BAD = [
     "clamp(1, 2px, 3px)",
     "clamp(1px, 2px, 3)",
     "clamp(1px, 2px)",
+    "clamp(1px, 2px, 3px, 4px)",
+    "calc(1px +)",
+    "calc(1px -)",
+    "calc(+ 1px)",
+    "calc(1px + )",
     "min(1px, 2)",
     "max(1, 2px)",
     "hypot(1, 2px)",
@@ -38,3 +43,10 @@ def test_the_cli_viewport_is_exactly_1280_px_by_default(capsys: pytest.CaptureFi
     assert main(["select", "a.png 1279w, b.png 1280w"]) == 0
     assert main(["select", "a.png 1280w, b.png 1281w"]) == 0
     assert capsys.readouterr().out.split() == ["b.png", "a.png"]
+
+
+@pytest.mark.parametrize("condition", ["(foo:)", "(width:)", "(< 10px)", "(width <)", "(: 1px)"])
+def test_a_feature_with_an_empty_side_is_invalid(condition: str) -> None:
+    issues = validate("a.png 1w", sizes=f"{condition} 10px, 20px")
+    assert [issue.code for issue in issues] == ["invalid-sizes"]
+    assert parse_sizes(f"{condition} 10px, 20px", Environment(800)) == 20.0
