@@ -191,7 +191,24 @@ pursued, since they have no practical use in a `sizes` attribute. Lens reports a
 
 ## Independent reviewer (item 16)
 
-To be filled with the reviewer's verdict.
+Round 1 at `8124117`. Verdict PASS, no change required before 1.0.0. The reviewer ran
+the gates, the suite with `SRCSET_E2E=1` and the verified references (839 passed, no
+skips), doctests, both builds with `twine check --strict`, a PyPI 0.2.0 upgrade in a
+throwaway venv with `pip check`, the CLI by subprocess, CPython 3.10 and 3.12 from the
+laptop set, a 0.2.0 versus 1.0.0 API dump (identical apart from the module name) and a
+30,000-input behaviour diff whose every difference is a CHANGELOG item, hostile inputs
+of 1 to 10 MB, and 14 mutants of its own (13 caught, 1 equivalent). Its notes: record
+the matrix, mutation table and lens verdicts here (done above); some lens rounds left
+logs rather than report files, so their verdicts are quoted from their reports to the
+orchestrator; one README line over 100 characters (rewrapped); one lens e signed-zero
+mutant has no observable effect and falls under the documented limitation.
+
+| Item | Result |
+| --- | --- |
+| 1 to 9, 11 to 16 | PASS |
+| 10 | PASS (full matrix recorded above) |
+| 17 | PENDING at review time (PR and guard) |
+| 18, 19 | PASS on evidence, now recorded |
 
 ## Remaining stages
 

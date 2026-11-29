@@ -120,8 +120,8 @@ duplicate-density: 2 candidates share the density 1
   such as `screen`, never match: the first are unknown under the three-valued logic of
   Media Queries 4, the second are not allowed in `sizes`. A supported feature with a value
   of the wrong type, such as `(min-width: 600)`, is unknown too, and `validate` reports it;
-  a math function as a `resolution` value is unknown but valid. A height-based condition is unknown while
-  `Environment.height` is `None`.
+  a math function as a `resolution` value is unknown but valid. A height-based condition
+  is unknown while `Environment.height` is `None`.
 - **`auto`.** When the value is `auto` or starts with `auto,` (any ASCII case), `auto`
   stands for `auto_width` if one is given: an image that allows auto-sizes, rendered at
   that width. Otherwise it is skipped and the next entry applies.
