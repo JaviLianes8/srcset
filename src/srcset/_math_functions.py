@@ -49,23 +49,22 @@ def _modulo(a: float, b: float, truncate: bool) -> float:
 _UNARY_NUMBER: dict[str, Callable[[float], float]] = {"sqrt": math.sqrt, "exp": math.exp}
 
 
-def _shape_ok(name: str, args: list[Quantity]) -> bool:
-    if name in ("min", "max", "hypot"):
-        return _same(args)
-    if name == "clamp":
-        return len(args) == 3 and _same(args)
-    return False
-
-
 def apply(name: str, args: list[Quantity], strategy: str = "nearest") -> Quantity | None:
-    """Result of math function ``name``, or ``None`` when the arguments do not fit."""
+    """Result of math function ``name``, or ``None`` when the arguments do not fit.
+
+    Any NaN argument makes the result NaN (CSS Values 4, 10.9.1); Python's ``min``, ``max``
+    and ``pow`` would otherwise let some of them through.
+    """
+    result = _apply(name, args, strategy)
+    if result is not None and any(math.isnan(value) for value, _ in args):
+        return (math.nan, result[1])
+    return result
+
+
+def _apply(name: str, args: list[Quantity], strategy: str) -> Quantity | None:
     values = [value for value, _ in args]
     kind = args[0][1] if args else False
     try:
-        # Any NaN argument makes the result NaN; Python's min and max would only
-        # propagate it from the first position.
-        if any(math.isnan(value) for value in values) and _shape_ok(name, args):
-            return (math.nan, kind)
         if name in ("min", "max", "hypot") and _same(args):
             if name == "hypot":
                 return (math.hypot(*values), kind)
@@ -75,8 +74,6 @@ def apply(name: str, args: list[Quantity], strategy: str = "nearest") -> Quantit
         if name in ("abs", "sign") and len(args) == 1:
             if name == "abs":
                 return (abs(values[0]), kind)
-            if math.isnan(values[0]):
-                return (math.nan, False)
             return (float((values[0] > 0) - (values[0] < 0)), False)
         if name == "round" and len(args) in (1, 2) and _same(args):
             if len(args) == 1 and kind:

@@ -51,9 +51,9 @@ issue codes of 0.2.0. Code written for 0.2.0 runs unchanged.
 - `Candidate` and `Environment` store plain `int` and `float` values, so a subclass
   with its own comparisons or conversions cannot slip a negative width through or raise
   its own exception.
-- A NaN argument to `min`, `max`, `clamp` or `hypot` makes the size invalid in any
-  position; it used to count only as the first argument. `sign()` of NaN is NaN, so the
-  size is invalid instead of using 0.
+- A NaN argument to any math function makes the size invalid, in any position. Before,
+  `min`, `max`, `clamp` and `hypot` only noticed it first, and `sign()` and `pow()` could
+  turn it into a number.
 - `round()` with a negative step rounds in the direction its strategy names; the sign of
   the step no longer flips `up` and `down`.
 - `srcset select --json` writes `null` for an infinite density instead of `Infinity`,
