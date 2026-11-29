@@ -83,3 +83,18 @@ def test_an_overflowing_width_ratio_is_an_infinite_density() -> None:
     assert chosen is not None and chosen.url == "a.png"
     (source,) = source_set(f"a.png {huge}w", env, sizes="100px")
     assert source.density == float("inf")
+
+
+@pytest.mark.parametrize("value", ["calc(10px / 2px)", "calc([1px] + 2px)", "calc({1px} + 2px)"])
+def test_calc_refuses_a_length_divisor_and_non_paren_groups(value: str) -> None:
+    assert parse_sizes(f"{value}, 50vw", Environment(800, 600)) == 400.0
+
+
+@pytest.mark.parametrize("strategy", ["", "up, ", "down, ", "to-zero, ", "nearest, "])
+def test_round_keeps_exact_multiples(strategy: str) -> None:
+    assert parse_sizes(f"round({strategy}10px, 5px)", Environment(800, 600)) == 10.0
+
+
+def test_one_height_descriptor_is_enough_to_report() -> None:
+    issues = validate("a.png 100w 50h, b.png 200w", sizes="100vw")
+    assert [issue.code for issue in issues] == ["height-descriptor"]
