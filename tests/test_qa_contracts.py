@@ -12,6 +12,7 @@ from srcset import (
     parse,
     parse_sizes,
     select,
+    source_set,
     validate,
 )
 from srcset._cli import main
@@ -66,3 +67,19 @@ def test_a_long_duplicate_width_is_reported() -> None:
     width = "7" * 5000
     (issue,) = validate(f"a {width}w, b {width}w", sizes="100vw")
     assert issue.code == "duplicate-width" and len(issue.message) < 200
+
+
+@pytest.mark.parametrize("value", ["calc(nan * 1px)", "calc(10px + NaN * 1px)"])
+def test_a_nan_result_makes_the_entry_invalid(value: str) -> None:
+    # Documented in README and GUIDE; the web-platform-tests sizes cases expect the fallback.
+    assert parse_sizes(f"{value}, 50vw", Environment(800, 600)) == 400.0
+    assert parse_sizes(value, Environment(800, 600)) == 800.0
+
+
+def test_an_overflowing_width_ratio_is_an_infinite_density() -> None:
+    huge = "1" + "0" * 400
+    env = Environment(800, density=2)
+    chosen = select(f"a.png {huge}w, b.png 100w", env, sizes="100px")
+    assert chosen is not None and chosen.url == "a.png"
+    (source,) = source_set(f"a.png {huge}w", env, sizes="100px")
+    assert source.density == float("inf")
