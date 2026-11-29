@@ -20,6 +20,7 @@ from srcset import (
     validate,
 )
 from srcset._cli import main
+from srcset._css_tokens import tokenize
 
 
 def test_repr_of_a_long_width_does_not_raise() -> None:
@@ -159,3 +160,25 @@ def test_three_valued_logic_and_clamp_precedence(sizes: str, px: float) -> None:
 def test_auto_is_only_allowed_as_the_first_entry(sizes: str) -> None:
     (issue,) = validate("a.png 100w", sizes=sizes)
     assert issue == Issue("invalid-sizes", "sizes entry 2: auto is allowed only as the first entry")
+
+
+@pytest.mark.parametrize(
+    ("sizes", "px"),
+    [
+        # CSS Values 4, 7.1: a ratio with a zero part is degenerate and matches nothing.
+        ("(max-aspect-ratio: 1/0) 10px, 100vw", 800.0),
+        ("(min-aspect-ratio: 0/0) 10px, 100vw", 800.0),
+        ("(min-aspect-ratio: 0/1) 10px, 100vw", 10.0),
+        # round(): to-zero and down only differ below zero.
+        ("calc(round(to-zero, -7px, 5px) + 20px)", 15.0),
+        ("calc(round(down, -7px, 5px) + 20px)", 10.0),
+        ("calc(round(up, -7px, 5px) + 20px)", 15.0),
+    ],
+)
+def test_degenerate_ratios_and_negative_rounding(sizes: str, px: float) -> None:
+    assert parse_sizes(sizes, Environment(800, 600)) == px
+
+
+def test_an_underscore_starts_an_identifier() -> None:
+    assert [(t.kind, t.value) for t in tokenize("_foo")] == [("ident", "_foo")]
+    assert validate("a.png 100w", sizes="(_foo) 10px, 100vw") == []
