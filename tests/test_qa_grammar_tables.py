@@ -171,3 +171,22 @@ def test_duplicate_issues_follow_first_appearance() -> None:
         "2 candidates share the width 20",
         "2 candidates share the width 10",
     ]
+
+
+def test_a_computed_zero_counts_as_a_length_in_media_features() -> None:
+    # web-platform-tests sizes-iframed.sub.html line 64 expects (min-width:calc(0)) to match.
+    for condition in ("(min-width:calc(0))", "(width > calc(0))", "(height >= calc(0 * 5))"):
+        assert parse_sizes(f"{condition} 10px, 20px", Environment(800, 600)) == 10.0
+        assert validate("a.png 1w", sizes=f"{condition} 10px, 20px") == []
+
+
+@pytest.mark.parametrize("value", ["min(, 10px)", "max(10px, )", "clamp(1px, , 3px)"])
+def test_empty_math_arguments_are_invalid(value: str) -> None:
+    assert parse_sizes(value, Environment(800)) == 800.0
+    assert [issue.code for issue in validate("a.png 1w", sizes=value)] == ["invalid-sizes"]
+
+
+def test_names_and_ratios_with_edge_values() -> None:
+    issues = validate("a.png 1w", "(orientation\u00b2) 10px, 20px")
+    assert [issue.code for issue in issues] == ["invalid-sizes"]
+    assert parse_sizes("(aspect-ratio: calc(4 / 3)) 10px, 20px", Environment(800, 600)) == 10.0
