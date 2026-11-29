@@ -11,6 +11,7 @@ import srcset
 from srcset import (
     Candidate,
     Environment,
+    Issue,
     SrcsetError,
     build,
     parse,
@@ -138,3 +139,23 @@ def test_int_subclasses_are_stored_as_plain_values() -> None:
     assert type(candidate.width) is int and type(candidate.height) is int
     assert Environment(Sly(3)).width == 3.0
     assert Candidate("a", density=Sly(2)).density == 2.0
+
+
+@pytest.mark.parametrize(
+    ("sizes", "px"),
+    [
+        ("(not ((max-width: 1px) and (foo))) 10px, 100vw", 10.0),
+        ("((max-width: 1px) and (foo)) 10px, 100vw", 800.0),
+        ("(not ((min-width: 1px) or (foo))) 10px, 100vw", 800.0),
+        ("(not ((max-width: 1px) or (foo))) 10px, 100vw", 800.0),
+        ("clamp(500px, 100px, 300px)", 500.0),
+    ],
+)
+def test_three_valued_logic_and_clamp_precedence(sizes: str, px: float) -> None:
+    assert parse_sizes(sizes, Environment(800)) == px
+
+
+@pytest.mark.parametrize("sizes", ["auto, auto", "auto, auto, 100px"])
+def test_auto_is_only_allowed_as_the_first_entry(sizes: str) -> None:
+    (issue,) = validate("a.png 100w", sizes=sizes)
+    assert issue == Issue("invalid-sizes", "sizes entry 2: auto is allowed only as the first entry")

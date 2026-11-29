@@ -98,7 +98,9 @@ def _sizes_issues(sizes: str) -> list[Issue]:
         if entry.size is None:
             issues.append(Issue("invalid-sizes", f"{where} does not end with a valid length"))
         elif entry.size == AUTO and (index or entry.condition or not allows_auto(sizes)):
-            issues.append(Issue("invalid-sizes", f"{where}: auto must open the value as auto,"))
+            issues.append(
+                Issue("invalid-sizes", f"{where}: auto is allowed only as the first entry")
+            )
         elif last and entry.condition:
             issues.append(Issue("invalid-sizes", f"{where}: the last entry takes no condition"))
         elif not last and not entry.condition and entry.size != AUTO:
