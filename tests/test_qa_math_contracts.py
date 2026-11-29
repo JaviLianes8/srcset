@@ -113,3 +113,28 @@ def test_a_two_sided_ratio_range_with_one_bad_side_is_invalid(condition: str) ->
     issues = validate("a.png 1w", sizes=f"{condition} 10px, 5px")
     assert [issue.code for issue in issues] == ["invalid-sizes"]
     assert validate("a.png 1w", sizes="(1/2 < aspect-ratio < 2/1) 10px, 5px") == []
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "calc(sign(NaN * 1px) * 10px + 5px)",
+        "calc(sign(NaN) * 10px + 5px)",
+        "/*/ 100px",
+        "(1px : width : 2px) 10px",
+        "(width : 1px < 2px) 10px",
+    ],
+)
+def test_nan_sign_open_comments_and_colons_in_ranges_are_invalid(value: str) -> None:
+    assert parse_sizes(f"{value}, 20px", Environment(800)) in (20.0, 800.0)
+    assert parse_sizes(value, Environment(800)) == 800.0
+    assert "invalid-sizes" in [issue.code for issue in validate("a 1w", value)]
+
+
+def test_hypot_does_not_overflow_on_large_lengths() -> None:
+    value = "calc(hypot(1e160px, 1e160px) / 1e150)"
+    assert parse_sizes(value, Environment(800)) == pytest.approx(14142135623.730951)
+
+
+def test_invalid_descriptor_message_keeps_the_tokens_apart() -> None:
+    assert validate("a.png 1x 2x")[0].message == "'a.png' '1x 2x'"

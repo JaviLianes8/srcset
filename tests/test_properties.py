@@ -89,16 +89,8 @@ def _descriptors(items: list[str]) -> tuple[int | None, float | None, int | None
     return None if error else (w, x, h)
 
 
-ALPHABET = [
-    *list("ab,, ,\t\n\x0c\r()0123456789.-+eEwxhW"),
-    "data:,",
-    "1x",
-    "2.5x",
-    "100w",
-    "50h",
-    "٣",
-    "²",
-]
+ALPHABET = [*"ab,, ,\t\n\x0c\r()0123456789.-+eEwxhW", "data:,", "1x", "2.5x"]
+ALPHABET += ["100w", "50h", "\u0663", "\u00b2"]
 
 
 def _random_srcset(rng: random.Random) -> str:

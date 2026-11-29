@@ -73,6 +73,8 @@ def apply(name: str, args: list[Quantity], strategy: str = "nearest") -> Quantit
         if name in ("abs", "sign") and len(args) == 1:
             if name == "abs":
                 return (abs(values[0]), kind)
+            if math.isnan(values[0]):
+                return (math.nan, False)
             return (float((values[0] > 0) - (values[0] < 0)), False)
         if name == "round" and len(args) in (1, 2) and _same(args):
             if len(args) == 1 and kind:

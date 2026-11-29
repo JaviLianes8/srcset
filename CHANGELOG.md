@@ -52,7 +52,8 @@ issue codes of 0.2.0. Code written for 0.2.0 runs unchanged.
   with its own comparisons or conversions cannot slip a negative width through or raise
   its own exception.
 - A NaN argument to `min`, `max`, `clamp` or `hypot` makes the size invalid in any
-  position; it used to count only as the first argument.
+  position; it used to count only as the first argument. `sign()` of NaN is NaN, so the
+  size is invalid instead of using 0.
 - `srcset select --json` writes `null` for an infinite density instead of `Infinity`,
   which is not JSON.
 
