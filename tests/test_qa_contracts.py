@@ -147,3 +147,23 @@ def test_url_tokens_and_escaped_function_names() -> None:
     env = Environment(800)
     assert parse_sizes("(width > 1px) or (foo url(a(b)) 10px, 20px", env) == 20.0
     assert parse_sizes(r"(width > 1px) or (foo -\75rl(a(b))) 10px, 20px", env) == 10.0
+
+
+@pytest.mark.parametrize("condition", ["((foo bar))", "(not (foo bar))", "((width) and (foo bar))"])
+def test_general_enclosed_is_refused_at_every_depth(condition: str) -> None:
+    issues = validate("a.png 1w", sizes=f"{condition} 10px, 100vw")
+    assert [issue.code for issue in issues] == ["invalid-sizes"]
+
+
+class _Duck:
+    def __len__(self) -> int:
+        return 0
+
+    def count(self, *args: object) -> int:
+        return 0
+
+
+@pytest.mark.parametrize("value", [b"a.png 1x", _Duck(), None])
+def test_parse_names_the_wrong_type(value: object) -> None:
+    with pytest.raises(TypeError, match="srcset value must be a str"):
+        parse(value)  # type: ignore[arg-type]
