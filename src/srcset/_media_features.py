@@ -17,6 +17,7 @@ from ._model import Environment
 
 _RESOLUTION = {"dppx": 1.0, "x": 1.0, "dpi": 1 / 96, "dpcm": 2.54 / 96}
 _RANGE = ("width", "height", "aspect-ratio", "resolution")
+KNOWN_FEATURES = (*_RANGE, "orientation")
 _COMPARE: dict[str, Callable[[float, float], bool]] = {
     ":": lambda a, b: a == b,
     "=": lambda a, b: a == b,
@@ -97,6 +98,18 @@ def _value(name: str, values: list[Value], env: Environment) -> float | None:
 
 def _ratio(values: list[Value], env: Environment) -> float | None:
     """``<ratio>``: a non-negative number, optionally ``/`` another one."""
+    numbers = ratio_parts(values, env)
+    if numbers is None:
+        return None
+    if len(numbers) == 1:
+        return numbers[0]
+    # A zero second part makes a degenerate ratio: valid, but it matches nothing known.
+    return None if numbers[1] == 0 else numbers[0] / numbers[1]
+
+
+def ratio_parts(values: list[Value], env: Environment) -> list[float] | None:
+    """The numbers of a well-formed ``<ratio>``, degenerate ones included."""
+    values = [value for value in values if not is_ws(value)]
     parts = [values] if len(values) == 1 else [values[:1], values[2:]]
     if len(values) not in (1, 3):
         return None
@@ -110,6 +123,4 @@ def _ratio(values: list[Value], env: Environment) -> float | None:
         if found is None or found[1] or found[0] < 0:
             return None
         numbers.append(found[0])
-    if len(numbers) == 1:
-        return numbers[0]
-    return None if numbers[1] == 0 else numbers[0] / numbers[1]
+    return numbers

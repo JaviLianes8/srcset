@@ -16,6 +16,9 @@ def build(candidates: Iterable[Candidate | tuple[str, str]]) -> str:
     Items are ``Candidate`` values or ``(url, descriptor)`` pairs such as
     ``("a.png", "320w")``. Raises ``SrcsetError`` for an empty URL, a URL holding ASCII
     whitespace or starting or ending with a comma, and descriptors a browser would drop.
+
+    >>> build([Candidate("a.png", 320), ("b.png", "640w")])
+    'a.png 320w, b.png 640w'
     """
     if isinstance(candidates, (str, bytes)):
         raise TypeError("build takes an iterable of candidates, not a string")
@@ -32,7 +35,8 @@ def _candidate(item: object) -> Candidate:
     if isinstance(item, Candidate):
         return item
     if not isinstance(item, tuple) or len(item) != 2:
-        raise TypeError(f"expected a Candidate or a (url, descriptor) pair, got {item!r:.80}")
+        kind = type(item).__name__
+        raise TypeError(f"expected a Candidate or a (url, descriptor) pair, got {kind}")
     url, descriptor = item
     if not isinstance(url, str) or not isinstance(descriptor, str):
         raise TypeError("url and descriptor must both be str")

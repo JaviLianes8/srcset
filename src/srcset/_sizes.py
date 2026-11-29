@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import math
 from collections.abc import Iterator
 from typing import NamedTuple
 
@@ -10,7 +9,7 @@ from ._calc import quantity
 from ._css_reader import Token
 from ._css_values import Value, comma_separated, ident, strip
 from ._media import Invalid, evaluate
-from ._model import Environment, SrcsetError
+from ._model import Environment, SrcsetError, _number
 
 AUTO = "auto"
 
@@ -39,7 +38,7 @@ def source_size_value(value: Value, env: Environment) -> float | str | None:
         return 0.0 if literal and number == 0 else None
     if isinstance(value, Token):
         return None if number < 0 else number + 0.0
-    return max(number, 0.0)
+    return max(number, 0.0) + 0.0
 
 
 def entries(value: str, env: Environment) -> Iterator[SourceSize]:
@@ -59,6 +58,12 @@ def parse_sizes(value: str, environment: Environment, *, auto_width: float | Non
     and ``100vw`` is the fallback. ``auto`` stands for ``auto_width`` when one is given
     and the value is ``auto`` or starts with ``auto,`` (an image that allows auto-sizes,
     rendered at that width); otherwise it is skipped.
+
+    >>> from srcset import Environment
+    >>> parse_sizes("(max-width: 600px) 100vw, 50vw", Environment(width=800))
+    400.0
+    >>> parse_sizes("auto, 100vw", Environment(width=800), auto_width=300)
+    300.0
     """
     if not isinstance(value, str):
         raise TypeError(f"sizes value must be a str, got {type(value).__name__}")
@@ -95,8 +100,7 @@ _ASCII_LOWER = str.maketrans("ABCDEFGHIJKLMNOPQRSTUVWXYZ", "abcdefghijklmnopqrst
 def _check_width(width: float | None) -> float | None:
     if width is None:
         return None
-    if isinstance(width, bool) or not isinstance(width, (int, float)):
-        raise TypeError(f"auto_width must be a number, got {type(width).__name__}")
-    if not math.isfinite(width) or width < 0:
-        raise SrcsetError(f"auto_width must be finite and not negative, got {width}")
-    return float(width)
+    number = _number("auto_width", width)
+    if number < 0:
+        raise SrcsetError(f"auto_width must not be negative, got {number}")
+    return number + 0.0

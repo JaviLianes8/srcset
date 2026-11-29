@@ -75,6 +75,9 @@ def test_installed_wheel_end_to_end(tmp_path: Path) -> None:
     assert ".html" not in listing
     assert "tests/test_wpt.py" in listing
     assert "scripts/fetch_upstream.py" in listing
+    assert "GUIDE.md" in listing and "LICENSE" in listing
+    for absent in ("CERT-1.0", ".gitignore", ".gitattributes", ".github", "__pycache__", ".pyc"):
+        assert absent not in listing, absent
 
     env_dir = tmp_path / "venv"
     venv.create(env_dir, with_pip=True)

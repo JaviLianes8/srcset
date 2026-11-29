@@ -11,7 +11,10 @@ and a device pixel ratio.
 pip install srcset
 ```
 
-Python 3.10 or newer, no dependencies.
+Python 3.10 or newer, no dependencies. The API is stable from 1.0.0 and follows Semantic
+Versioning. The [guide](https://github.com/JaviLianes8/srcset/blob/main/GUIDE.md) covers
+the behaviour in detail; changes are in the
+[changelog](https://github.com/JaviLianes8/srcset/blob/main/CHANGELOG.md).
 
 ## Usage
 
@@ -95,11 +98,17 @@ duplicate-density: 2 candidates share the density 1
   density is a valid HTML floating-point number followed by `x` (`.5x` and `1e1x` are fine,
   `1.x`, `+1x` and `1X` are not), with only ASCII digits. `0x` is kept, as browsers keep it.
   The `h` descriptor is accepted only next to a width. Two descriptors of one kind, or a
-  width with a density, drop the candidate.
+  width with a density, drop the candidate. Widths and heights are exact up to 100,000
+  significant digits; longer ones are out of range.
 - **Sizes.** Entries are read with a CSS tokenizer (comments, escapes, unclosed blocks).
-  Lengths cover the absolute units, `em`, `rem`, and the viewport units with their `s`, `l`
-  and `d` forms. Math functions: `calc`, `min`, `max`, `clamp`, `abs`, `sign`, `round`,
-  `mod`, `rem`, `hypot`, `sqrt`, `pow`, `exp` and `log`, with the constants `e` and `pi`.
+  Lengths cover the absolute units (`px`, `cm`, `mm`, `q`, `in`, `pt`, `pc`), the font
+  units `em`, `ex`, `ch`, `cap`, `ic` and `lh` with their root forms (`rem`, `rlh` and so
+  on), the viewport units `vw`, `vh`, `vi`, `vb`, `vmin` and `vmax` with their `s`, `l`
+  and `d` forms, and the container units `cqw`, `cqh`, `cqi`, `cqb`, `cqmin` and `cqmax`,
+  which fall back to the small viewport units as no container applies to `sizes`. Math
+  functions: `calc`, `min`, `max`, `clamp`, `abs`, `sign`, `round`, `mod`, `rem`, `hypot`,
+  `sqrt`, `pow`, `exp` and `log`, with the constants `e` and `pi`. The trigonometric
+  functions and angle units are not supported: an entry that uses them is skipped.
   A negative literal is invalid and a negative math result becomes 0. A result that is
   infinite or not a number (division by zero, for example) makes the entry invalid, which
   is what the web-platform-tests expect from browsers. `ex`, `ch`, `cap`, `ic` and `lh` use
@@ -107,10 +116,12 @@ duplicate-density: 2 candidates share the density 1
   more than 32 deep make their entry invalid.
 - **Media conditions.** `not`, `and`, `or`, nesting, the `min-` and `max-` forms and range
   syntax such as `(400px <= width < 800px)`, for `width`, `height`, `aspect-ratio`,
-  `orientation` and `resolution` (including `infinite`). Other features, and media types such as `screen`, never
-  match: the first are unknown under the three-valued logic of Media Queries 4, the second
-  are not allowed in `sizes`. A height-based condition is unknown while
-  `Environment.height` is `None`.
+  `orientation` and `resolution` (including `infinite`). Other features, and media types
+  such as `screen`, never match: the first are unknown under the three-valued logic of
+  Media Queries 4, the second are not allowed in `sizes`. A supported feature with a value
+  of the wrong type, such as `(min-width: 600)`, is unknown too, and `validate` reports it;
+  a math function as a `resolution` value is unknown but valid. A height-based condition
+  is unknown while `Environment.height` is `None`.
 - **`auto`.** When the value is `auto` or starts with `auto,` (any ASCII case), `auto`
   stands for `auto_width` if one is given: an image that allows auto-sizes, rendered at
   that width. Otherwise it is skipped and the next entry applies.
@@ -130,6 +141,11 @@ which file a phone downloads takes the `sizes` attribute, which is CSS (lengths,
 media conditions), and the density arithmetic that ties the two together. This library
 implements the WHATWG algorithms for all three steps, typed and without dependencies, and
 checks itself against the web-platform-tests cases that browsers run.
+
+Python HTML parsers, `html.parser` in the standard library included, hand the attribute
+over as one string. On npm, `parse-srcset` (1.0.2) and `srcset` (5.0.3) parse and write
+the `srcset` value; their documentation does not cover `sizes` or choosing an image
+(checked on 2026-11-28).
 
 ## Standards
 
@@ -152,7 +168,7 @@ records where they come from, and their tests skip until the script has fetched 
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](https://github.com/JaviLianes8/srcset/blob/main/LICENSE).
 
 ## Links
 

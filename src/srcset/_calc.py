@@ -31,6 +31,9 @@ def unit_px(unit: str, env: Environment) -> float | None:
     font = unit[1:] if unit.startswith("r") and unit[1:] in _FONT else unit
     if font in _FONT:
         return _FONT[font] * env.font_size
+    # Container query units fall back to the small viewport units when no container
+    # applies, which is always the case for sizes.
+    unit = "sv" + unit[2:] if unit.startswith("cq") and len(unit) > 2 else unit
     axis = unit[1:] if unit[:1] in ("s", "l", "d") and len(unit) > 2 else unit
     width, height = env.width, env.height
     sizes = {"vw": width, "vi": width, "vh": height, "vb": height}
@@ -45,7 +48,18 @@ def unit_px(unit: str, env: Environment) -> float | None:
 
 
 def quantity(value: Value, env: Environment) -> Quantity | None:
-    """A number, a length or a math function as a quantity; ``None`` when invalid."""
+    """A number, a length or a math function as a quantity; ``None`` when invalid.
+
+    Infinities pass through nested calculations and only an infinite or NaN result at the
+    top level is invalid (CSS Values 4, 10.9.1).
+    """
+    result = _quantity(value, env)
+    if result is None or not math.isfinite(result[0]):
+        return None
+    return result
+
+
+def _quantity(value: Value, env: Environment) -> Quantity | None:
     if isinstance(value, Block):
         if value.name is None or value.name.lower() not in _MATH:
             return None
@@ -56,8 +70,6 @@ def quantity(value: Value, env: Environment) -> Quantity | None:
         scale = unit_px(value.unit, env)
         result = None if scale is None else (value.number * scale, True)
     else:
-        return None
-    if result is None or not math.isfinite(result[0]):
         return None
     return result
 
@@ -107,7 +119,9 @@ def _sum(items: list[Value], env: Environment) -> Quantity | None:
         value = _product(strip(term), env)
         if value is None or (total is not None and total[1] != value[1]):
             return None
-        total = (sign * value[0] + (total[0] if total else 0.0), value[1])
+        # The first term is taken as it is, so a negative zero keeps its sign.
+        signed = sign * value[0]
+        total = (signed if total is None else total[0] + signed, value[1])
     return total
 
 
@@ -139,4 +153,4 @@ def _operand(value: Value, env: Environment) -> Quantity | None:
     word = ident(value)
     if word is not None:
         return (CONSTANTS[word], False) if word in CONSTANTS else None
-    return quantity(value, env)
+    return _quantity(value, env)
