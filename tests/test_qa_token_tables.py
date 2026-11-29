@@ -102,3 +102,24 @@ def test_invalid_conditions_and_percentages(value: str) -> None:
 def test_srcset_issues_come_before_sizes_issues() -> None:
     codes = [issue.code for issue in validate("a.png 1x", sizes="50vw, 100vw")]
     assert codes == ["sizes-without-width", "invalid-sizes"]
+
+
+@pytest.mark.parametrize(
+    ("css", "kinds"),
+    [("url(a  b)", ["bad-url"]), ("url(a b)", ["bad-url"]), ("url( a  )", ["url"])],
+)
+def test_whitespace_inside_an_unquoted_url(css: str, kinds: list[str]) -> None:
+    assert [token.kind for token in tokenize(css)] == kinds
+
+
+@pytest.mark.parametrize(
+    "value", ["*/round(,max(landscapemin-width:", "round(, 5px)", "round(,max(1px))", "round()"]
+)
+def test_round_with_an_empty_first_argument_is_invalid(value: str) -> None:
+    assert parse_sizes(f"{value}, 7px", ENV) == 7.0
+
+
+@pytest.mark.parametrize("value", ["calc(1px + 1)", "calc(1px * 1px)", "min(1px, 1)"])
+def test_validate_reports_a_bad_computed_feature_value(value: str) -> None:
+    issues = validate("a 1w", f"(width: {value}) 1px, 2px")
+    assert [issue.code for issue in issues] == ["invalid-sizes"]
