@@ -28,6 +28,10 @@ def _round(strategy: str, a: float, b: float) -> float:
     # A zero step divides by zero; apply() turns that into NaN, which is invalid. The
     # multiples of -b are those of b, so only the size of the step matters.
     b = abs(b)
+    if math.isinf(a) and not math.isinf(b):
+        return a
+    if math.isinf(b) and not math.isinf(a):
+        return _round_to_infinite_step(strategy, a)
     ratio = a / b
     if strategy == "up":
         steps = math.ceil(ratio)
@@ -41,12 +45,31 @@ def _round(strategy: str, a: float, b: float) -> float:
     return steps * b
 
 
+def _round_to_infinite_step(strategy: str, a: float) -> float:
+    # CSS Values 4, 10.3.1: the only multiples are 0 and the infinities.
+    if strategy == "up":
+        return math.inf if a > 0 else math.copysign(0.0, a)
+    if strategy == "down":
+        return -math.inf if a < 0 else math.copysign(0.0, a)
+    return math.copysign(0.0, a)
+
+
 def _modulo(a: float, b: float, truncate: bool) -> float:
+    if math.isinf(b) and not math.isinf(a):
+        # rem() keeps A; mod() keeps A only when it has the sign of B (CSS Values 4, 10.3.1).
+        same_sign = math.copysign(1.0, a) == math.copysign(1.0, b)
+        return a if truncate or same_sign else math.nan
     steps = math.trunc(a / b) if truncate else math.floor(a / b)
     return a - b * steps
 
 
 _UNARY_NUMBER: dict[str, Callable[[float], float]] = {"sqrt": math.sqrt, "exp": math.exp}
+
+
+def _overflow(name: str, values: list[float]) -> float:
+    if name == "pow" and values[0] < 0 and float(values[1]).is_integer() and values[1] % 2:
+        return -math.inf
+    return math.inf
 
 
 def apply(name: str, args: list[Quantity], strategy: str = "nearest") -> Quantity | None:
@@ -89,6 +112,10 @@ def _apply(name: str, args: list[Quantity], strategy: str) -> Quantity | None:
         if name == "log" and len(args) in (1, 2) and _numbers(args):
             base = values[1] if len(args) == 2 else math.e
             return (math.log(values[0]) / math.log(base), False)
-    except (ValueError, OverflowError, ZeroDivisionError):
+    except OverflowError:
+        # pow() and exp() overflow towards an infinity, which a later step may still bring
+        # back to a finite value; anything else that overflows has no defined result.
+        return (_overflow(name, values), False) if name in ("pow", "exp") else (math.nan, kind)
+    except (ValueError, ZeroDivisionError):
         return (math.nan, kind)
     return None

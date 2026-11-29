@@ -48,7 +48,18 @@ def unit_px(unit: str, env: Environment) -> float | None:
 
 
 def quantity(value: Value, env: Environment) -> Quantity | None:
-    """A number, a length or a math function as a quantity; ``None`` when invalid."""
+    """A number, a length or a math function as a quantity; ``None`` when invalid.
+
+    Infinities pass through nested calculations and only an infinite or NaN result at the
+    top level is invalid (CSS Values 4, 10.9.1).
+    """
+    result = _quantity(value, env)
+    if result is None or not math.isfinite(result[0]):
+        return None
+    return result
+
+
+def _quantity(value: Value, env: Environment) -> Quantity | None:
     if isinstance(value, Block):
         if value.name is None or value.name.lower() not in _MATH:
             return None
@@ -59,8 +70,6 @@ def quantity(value: Value, env: Environment) -> Quantity | None:
         scale = unit_px(value.unit, env)
         result = None if scale is None else (value.number * scale, True)
     else:
-        return None
-    if result is None or not math.isfinite(result[0]):
         return None
     return result
 
@@ -142,4 +151,4 @@ def _operand(value: Value, env: Environment) -> Quantity | None:
     word = ident(value)
     if word is not None:
         return (CONSTANTS[word], False) if word in CONSTANTS else None
-    return quantity(value, env)
+    return _quantity(value, env)

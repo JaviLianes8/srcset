@@ -41,3 +41,41 @@ def test_any_nan_argument_makes_the_size_invalid(value: str) -> None:
 )
 def test_single_arguments_any_value_whitespace_and_negative_ties(value: str, px: float) -> None:
     assert parse_sizes(value, ENV) == px
+
+
+@pytest.mark.parametrize(
+    ("value", "px"),
+    [
+        ("calc(1px / calc(infinity) + 5px)", 5.0),
+        ("calc(1px / (infinity) + 5px)", 5.0),
+        ("calc(round(5, infinity) * 1px + 5px)", 5.0),
+        ("calc(1px * mod(5, infinity) + 5px)", 10.0),
+        ("calc(1px * rem(-5, infinity) + 15px)", 10.0),
+        ("min(calc(infinity * 1px), 10px)", 10.0),
+        ("calc(1px / pow(10, 400) + 5px)", 5.0),
+        ("calc(1px / exp(1000) + 5px)", 5.0),
+        ("calc(1px * mod(-5, infinity) + 5px), 7px", 7.0),
+        ("calc(round(up, 5, infinity) * 1px), 7px", 7.0),
+        ("calc(infinity * 1px), 7px", 7.0),
+    ],
+)
+def test_infinities_pass_through_nested_calculations(value: str, px: float) -> None:
+    # CSS Values 4, 10.9.1 and 10.3.1: only an infinite or NaN top-level result is invalid.
+    assert parse_sizes(value, ENV) == px
+
+
+def test_unitless_resolution_and_unused_auto_width() -> None:
+    assert parse_sizes("(resolution: 1) 10px, 20px", ENV) == 20.0
+    issues = validate("a 1w", "(resolution: 1) 10px, 20px")
+    assert [issue.code for issue in issues] == ["invalid-sizes"]
+    for width in (-1.0, float("nan")):
+        assert parse_sizes("100vw", ENV, auto_width=width) == 800.0
+
+
+BS = "\\"
+
+
+def test_crlf_after_a_backslash_and_one_space_after_a_hex_escape() -> None:
+    assert parse_sizes('(width > 1px) or (x: "a' + BS + '\r\nb") 10px, 20px', ENV) == 10.0
+    assert parse_sizes("1" + BS + "70 x", ENV) == 1.0
+    assert parse_sizes("1" + BS + "70  x", ENV) == 800.0

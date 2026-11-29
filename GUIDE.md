@@ -109,9 +109,11 @@ Media features other than `width`, `height`, `aspect-ratio`, `orientation` and
 with a value of the wrong type, such as `(min-width: 600)` without a unit, or a math
 function as a `resolution` value. A negative literal length is invalid, while a negative
 math result is clamped to zero, as CSS does for lengths that cannot be negative. A result
-that is infinite or not a number makes the entry invalid. Container units such as `cqw`
-fall back to the small viewport units, because no container applies to `sizes`. The
-trigonometric functions and angle units are not supported; an entry using them is skipped.
+that is infinite or not a number makes the entry invalid; inside a calculation an infinity
+is kept, so `calc(1px / calc(infinity) + 5px)` is a valid 5 pixels. Container units such
+as `cqw` fall back to the small viewport units, because no container applies to `sizes`.
+The trigonometric functions and angle units are not supported; an entry using them is
+skipped.
 
 `auto` stands for `auto_width` only when the value is `auto` or starts with `auto,` (ASCII
 case-insensitive) and `auto_width` is given; it must then be a finite number not below
