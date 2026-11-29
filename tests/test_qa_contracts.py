@@ -98,3 +98,27 @@ def test_round_keeps_exact_multiples(strategy: str) -> None:
 def test_one_height_descriptor_is_enough_to_report() -> None:
     issues = validate("a.png 100w 50h, b.png 200w", sizes="100vw")
     assert [issue.code for issue in issues] == ["height-descriptor"]
+
+
+def test_an_empty_condition_is_invalid() -> None:
+    assert [i.code for i in validate("a.png 100w", sizes="() 10px, 100vw")] == ["invalid-sizes"]
+    assert parse_sizes("() 10px, 100vw", Environment(800, 600)) == 800.0
+
+
+@pytest.mark.parametrize(
+    ("sizes", "px"),
+    [
+        ("(min-resolution: 2DPPX) 10px, 100vw", 10.0),
+        ("(min-resolution: 192DPI) 10px, 100vw", 10.0),
+        ("(Min-Resolution: 2X) 10px, 100vw", 10.0),
+        ("(MIN-WIDTH: 1PX) 10PX, 100vw", 10.0),
+        ("CALC(10PX + 5Px)", 15.0),
+        ("MIN(5VW, 100px)", 40.0),
+        ("(Orientation: LANDSCAPE) 10px, 100vw", 10.0),
+        ("(width) AND (height) 10px, 100vw", 10.0),
+        ("NOT (max-width: 1px) 10px, 100vw", 10.0),
+        ("AUTO, 7px", 3.0),
+    ],
+)
+def test_css_names_units_and_keywords_ignore_ascii_case(sizes: str, px: float) -> None:
+    assert parse_sizes(sizes, Environment(800, 600, density=2), auto_width=3) == px
