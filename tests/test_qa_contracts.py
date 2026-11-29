@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 
 from srcset import (
@@ -122,3 +124,26 @@ def test_an_empty_condition_is_invalid() -> None:
 )
 def test_css_names_units_and_keywords_ignore_ascii_case(sizes: str, px: float) -> None:
     assert parse_sizes(sizes, Environment(800, 600, density=2), auto_width=3) == px
+
+
+@pytest.mark.parametrize("field", ["width", "density", "font_size"])
+def test_only_height_may_be_none(field: str) -> None:
+    values: dict[str, object] = {"width": 1, field: None}
+    with pytest.raises(TypeError, match=field):
+        Environment(**values)  # type: ignore[arg-type]
+    assert Environment(1, None).height is None
+
+
+def test_cli_writes_a_huge_height_as_text(capsys: pytest.CaptureFixture[str]) -> None:
+    height = "1" + "0" * 5000
+    assert main(["parse", f"a.png 1w {height}h"]) == 0
+    (row,) = json.loads(capsys.readouterr().out)
+    assert row["height"] == height and row["width"] == 1
+
+
+def test_url_tokens_and_escaped_function_names() -> None:
+    assert [(t.kind, t.value) for t in tokenize(r"-\75rl(")] == [("function", "-url")]
+    assert tokenize("url(a(b)")[0].kind == "bad-url"
+    env = Environment(800)
+    assert parse_sizes("(width > 1px) or (foo url(a(b)) 10px, 20px", env) == 20.0
+    assert parse_sizes(r"(width > 1px) or (foo -\75rl(a(b))) 10px, 20px", env) == 10.0
