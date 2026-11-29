@@ -115,3 +115,34 @@ def test_unit_factors(unit: str, prefix: str) -> None:
     assert parse_sizes(f"3{name.upper() if prefix == 'l' else name}", env) == pytest.approx(
         3 * UNITS[unit]
     )
+
+
+@pytest.mark.parametrize(
+    ("value", "px"),
+    [
+        ("calc(round(up, 2.5) * 100px)", 300.0),
+        ("calc(round(down, 2.5) * 100px)", 200.0),
+        ("calc(round(nearest, 2.4) * 100px)", 200.0),
+        ("calc(round(2.5) * 100px)", 300.0),
+        ("calc(round(to-zero, 2.7) * 100px)", 200.0),
+    ],
+)
+def test_round_with_a_strategy_and_no_step(value: str, px: float) -> None:
+    assert parse_sizes(value, Environment(800)) == px
+
+
+def test_resolution_does_not_need_the_height() -> None:
+    env = Environment(800, density=2)
+    assert parse_sizes("(min-resolution: 2dppx) 10px, 20px", env) == 10.0
+    assert parse_sizes("(max-resolution: 1dppx) 10px, 20px", env) == 20.0
+
+
+def test_auto_width_negative_zero_is_plain_zero() -> None:
+    width = parse_sizes("auto", Environment(800), auto_width=-0.0)
+    assert width == 0.0 and str(width) == "0.0"
+
+
+def test_cli_check_treats_empty_sizes_as_present(capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["check", "a.png 1x", "--sizes", ""]) == 1
+    assert "invalid-sizes" in capsys.readouterr().out
+    assert main(["check", "a.png 1x"]) == 0
