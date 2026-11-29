@@ -83,3 +83,33 @@ def test_argument_checks_do_not_depend_on_the_srcset() -> None:
 def test_extra_comma_message_quotes_the_url() -> None:
     issue = validate("a.png,, b.png")[0]
     assert issue.message == "more than one comma after 'a.png'"
+
+
+@pytest.mark.parametrize(
+    ("value", "px"),
+    [
+        ("calc(PI * 100px)", 314.1592653589793),
+        ("calc(E * 10px)", 27.18281828459045),
+        ("calc(Pi * 100px)", 314.1592653589793),
+        ("clamp(-INFINITY * 1px, 5px, Infinity * 1px)", 5.0),
+        ("clamp(-infinity * 1px, 5px, infinity * 1px)", 5.0),
+        ("calc(100px - 1px / -infinity)", 100.0),
+        ("calc(pow(2px, 2) * 1px)", 800.0),
+        ("calc(pow(2, 2px) * 1px)", 800.0),
+        ("calc(log(8px, 2) * 1px)", 800.0),
+        ("calc(log(8, 2px) * 1px)", 800.0),
+        ("\u00b2px", 800.0),
+        ("1\u0663px", 800.0),
+        ("\u0663px", 800.0),
+        ("calc(1\u0663px)", 800.0),
+    ],
+)
+def test_constants_number_only_functions_and_ascii_digits(value: str, px: float) -> None:
+    assert parse_sizes(value, Environment(800)) == pytest.approx(px)
+
+
+@pytest.mark.parametrize("condition", ["(1/2 < aspect-ratio < foo)", "(foo < aspect-ratio < 2/1)"])
+def test_a_two_sided_ratio_range_with_one_bad_side_is_invalid(condition: str) -> None:
+    issues = validate("a.png 1w", sizes=f"{condition} 10px, 5px")
+    assert [issue.code for issue in issues] == ["invalid-sizes"]
+    assert validate("a.png 1w", sizes="(1/2 < aspect-ratio < 2/1) 10px, 5px") == []
