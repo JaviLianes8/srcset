@@ -1,0 +1,117 @@
+"""Table-driven contracts: every comparison in both orders, literals, calc types, comments.
+
+Expected values are computed here from plain Python comparisons, not from the library.
+"""
+
+from __future__ import annotations
+
+import operator
+from collections.abc import Callable
+
+import pytest
+
+from srcset import Environment, parse_sizes, validate
+from srcset._cli import main
+
+ENV = Environment(800, 600)
+OPS: dict[str, Callable[[float, float], bool]] = {
+    "<": operator.lt,
+    "<=": operator.le,
+    ">": operator.gt,
+    ">=": operator.ge,
+    "=": operator.eq,
+}
+FLIP = {"<": ">", "<=": ">=", ">": "<", ">=": "<=", "=": "="}
+
+
+@pytest.mark.parametrize("op", sorted(OPS))
+@pytest.mark.parametrize("value", [700, 800, 900])
+def test_every_range_comparison_in_both_orders(op: str, value: int) -> None:
+    name_first = OPS[op](800, value)
+    value_first = OPS[FLIP[op]](800, value)
+    expected = (10.0 if name_first else 20.0, 10.0 if value_first else 20.0)
+    got = (
+        parse_sizes(f"(width {op} {value}px) 10px, 20px", ENV),
+        parse_sizes(f"({value}px {op} width) 10px, 20px", ENV),
+    )
+    assert got == expected
+
+
+@pytest.mark.parametrize(
+    ("low", "high"), [(700, 900), (800, 900), (700, 800), (800, 800), (850, 900), (700, 750)]
+)
+@pytest.mark.parametrize("first", ["<", "<="])
+@pytest.mark.parametrize("second", ["<", "<="])
+def test_two_sided_ranges(low: int, high: int, first: str, second: str) -> None:
+    inside = OPS[first](low, 800) and OPS[second](800, high)
+    sizes = f"({low}px {first} width {second} {high}px) 10px, 20px"
+    assert parse_sizes(sizes, ENV) == (10.0 if inside else 20.0)
+    flipped = f"({high}px {FLIP[second]} width {FLIP[first]} {low}px) 10px, 20px"
+    assert parse_sizes(flipped, ENV) == (10.0 if inside else 20.0)
+
+
+@pytest.mark.parametrize(
+    ("value", "px"),
+    [("0", 0.0), ("-0", 0.0), ("+0", 0.0), ("1", None), ("-1", None), ("0.5", None)],
+)
+def test_only_a_zero_literal_is_a_unitless_size(value: str, px: float | None) -> None:
+    assert parse_sizes(f"{value}, 7px", ENV) == (7.0 if px is None else px)
+    codes = [issue.code for issue in validate("a.png 1w", sizes=value)]
+    assert codes == ([] if px is not None else ["invalid-sizes"])
+
+
+@pytest.mark.parametrize(
+    "value",
+    ["calc(2 + 1px)", "calc(1px + 2)", "calc(1px - 2)", "calc(2 - 1px)", "calc(1px * 2px)"],
+)
+def test_calc_refuses_mixed_sums_and_length_products(value: str) -> None:
+    assert parse_sizes(f"{value}, 7px", ENV) == 7.0
+    assert [issue.code for issue in validate("a.png 1w", sizes=value)] == ["invalid-sizes"]
+
+
+@pytest.mark.parametrize(
+    "value", ["/**/10px", "/**//**/10px", "/* a *//* b */ 10px /**/", "10px/**//**/"]
+)
+def test_every_comment_is_dropped(value: str) -> None:
+    assert parse_sizes(value, ENV) == 10.0
+
+
+def test_a_bad_number_option_says_so(capsys: pytest.CaptureFixture[str]) -> None:
+    for option in ("--width", "--height", "--dpr"):
+        with pytest.raises(SystemExit):
+            main(["select", "a.png", option, "abc"])
+        assert f"argument {option}: invalid number: 'abc'" in capsys.readouterr().err
+
+
+UNITS = {
+    "px": 1.0,
+    "in": 96.0,
+    "cm": 96 / 2.54,
+    "mm": 96 / 25.4,
+    "q": 96 / 101.6,
+    "pt": 96 / 72,
+    "pc": 16.0,
+    "em": 20.0,
+    "rem": 20.0,
+    "vw": 8.0,
+    "vh": 6.0,
+    "vi": 8.0,
+    "vb": 6.0,
+    "vmin": 6.0,
+    "vmax": 8.0,
+}
+
+
+@pytest.mark.parametrize("unit", sorted(UNITS))
+@pytest.mark.parametrize("prefix", ["", "s", "l", "d", "cq"])
+def test_unit_factors(unit: str, prefix: str) -> None:
+    env = Environment(800, 600, font_size=20)
+    viewport = unit.startswith("v")
+    name = (prefix + unit) if viewport or not prefix else None
+    if prefix == "cq":
+        name = "cq" + unit[1:] if viewport else None
+    if name is None:
+        return
+    assert parse_sizes(f"3{name.upper() if prefix == 'l' else name}", env) == pytest.approx(
+        3 * UNITS[unit]
+    )
