@@ -51,6 +51,8 @@ issue codes of 0.2.0. Code written for 0.2.0 runs unchanged.
 - `Candidate` and `Environment` store plain `int` and `float` values, so a subclass
   with its own comparisons or conversions cannot slip a negative width through or raise
   its own exception.
+- A NaN argument to `min`, `max`, `clamp` or `hypot` makes the size invalid in any
+  position; it used to count only as the first argument.
 - `srcset select --json` writes `null` for an infinite density instead of `Infinity`,
   which is not JSON.
 

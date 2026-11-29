@@ -47,11 +47,23 @@ def _modulo(a: float, b: float, truncate: bool) -> float:
 _UNARY_NUMBER: dict[str, Callable[[float], float]] = {"sqrt": math.sqrt, "exp": math.exp}
 
 
+def _shape_ok(name: str, args: list[Quantity]) -> bool:
+    if name in ("min", "max", "hypot"):
+        return _same(args)
+    if name == "clamp":
+        return len(args) == 3 and _same(args)
+    return False
+
+
 def apply(name: str, args: list[Quantity], strategy: str = "nearest") -> Quantity | None:
     """Result of math function ``name``, or ``None`` when the arguments do not fit."""
     values = [value for value, _ in args]
     kind = args[0][1] if args else False
     try:
+        # Any NaN argument makes the result NaN; Python's min and max would only
+        # propagate it from the first position.
+        if any(math.isnan(value) for value in values) and _shape_ok(name, args):
+            return (math.nan, kind)
         if name in ("min", "max", "hypot") and _same(args):
             if name == "hypot":
                 return (math.hypot(*values), kind)

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from srcset import Environment, parse_sizes, validate
+from srcset import Environment, SrcsetError, parse_sizes, select, source_set, validate
 from srcset._cli import main
 
 BAD = [
@@ -28,6 +28,7 @@ BAD = [
     "sign()",
     "sqrt(4, 1)",
     "pow(2)",
+    "calc(pow(2, 3, 4) * 1px)",
     "log(1, 2, 3)",
     "round(up, 1px, 2px, 3px)",
 ]
@@ -50,3 +51,35 @@ def test_a_feature_with_an_empty_side_is_invalid(condition: str) -> None:
     issues = validate("a.png 1w", sizes=f"{condition} 10px, 20px")
     assert [issue.code for issue in issues] == ["invalid-sizes"]
     assert parse_sizes(f"{condition} 10px, 20px", Environment(800)) == 20.0
+
+
+@pytest.mark.parametrize(
+    "value",
+    [
+        "calc(max(5px, NaN * 1px))",
+        "calc(max(NaN * 1px, 5px))",
+        "calc(min(5px, NaN * 1px))",
+        "calc(min(NaN * 1px, 5px))",
+        "clamp(1px, NaN * 1px, 9px)",
+        "clamp(NaN * 1px, 2px, 9px)",
+        "clamp(1px, 2px, NaN * 1px)",
+        "hypot(3px, NaN * 1px)",
+    ],
+)
+def test_a_nan_argument_makes_the_result_nan_in_any_position(value: str) -> None:
+    assert parse_sizes(f"{value}, 7px", Environment(800)) == 7.0
+    assert [issue.code for issue in validate("a.png 1w", sizes=value)] == ["invalid-sizes"]
+
+
+def test_argument_checks_do_not_depend_on_the_srcset() -> None:
+    env = Environment(800)
+    for call in (select, source_set):
+        with pytest.raises(TypeError, match="sizes value must be a str"):
+            call("a.png 1x", env, sizes=5)  # type: ignore[arg-type]
+        with pytest.raises(SrcsetError, match="auto_width"):
+            call("a.png 1x", env, sizes="auto", auto_width=-1)
+
+
+def test_extra_comma_message_quotes_the_url() -> None:
+    issue = validate("a.png,, b.png")[0]
+    assert issue.message == "more than one comma after 'a.png'"
