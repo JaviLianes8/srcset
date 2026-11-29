@@ -12,7 +12,7 @@ Progress:
 - [x] Final four gates
 - [x] Five independent QA lenses (item 19)
 - [x] Independent reviewer (item 16)
-- [ ] PR from `release/1.0.0` to `main`, trace guard CLEAN, final gates on a fresh clone
+- [x] PR #3 from `release/1.0.0` to `main`, trace guard CLEAN, final gates on a fresh clone
 - [ ] Merge and publication (maintainer)
 
 ## API review
@@ -83,7 +83,7 @@ Other vectors in the suite are hand-written and labelled as such.
 | 14 | PASS | Wheel and sdist contents asserted in the e2e test; LICENSE in both; no third-party files |
 | 15 | PASS | Each of the four gates exits 0 |
 | 16 | PASS | Independent reviewer (see below) |
-| 17 | PENDING | PR and trace guard (see Remaining stages) |
+| 17 | PASS | PR #3 from `release/1.0.0`, trace guard CLEAN; merge and publication by the maintainer |
 | 18 | PASS | 27 isolated mutations: 26 detected, 1 equivalent (table below) |
 | 19 | PASS | Lenses a to d PASS; lens e closed as described below |
 
@@ -210,8 +210,14 @@ mutant has no observable effect and falls under the documented limitation.
 | 17 | PENDING at review time (PR and guard) |
 | 18, 19 | PASS on evidence, now recorded |
 
+## Fresh clone
+
+A fresh clone of `release/1.0.0` on the laptop (CPython 3.14.6) installed the
+development extras, fetched and verified the references, and passed each gate on its
+own: `ruff format --check .`, `ruff check .`, `mypy --strict src`, `mypy --strict src tests`
+and `pytest` with `SRCSET_E2E=1`, 839 passed, no skips.
+
 ## Remaining stages
 
-PR from `release/1.0.0` to `main`, trace guard, final gates on a fresh clone. Merge of
-the PR and publication to PyPI are left to the maintainer, as in the earlier
+Merge of PR #3 and publication to PyPI are left to the maintainer, as in the earlier
 certifications.
