@@ -138,3 +138,18 @@ def test_hypot_does_not_overflow_on_large_lengths() -> None:
 
 def test_invalid_descriptor_message_keeps_the_tokens_apart() -> None:
     assert validate("a.png 1x 2x")[0].message == "'a.png' '1x 2x'"
+
+
+@pytest.mark.parametrize(
+    ("value", "px"),
+    [
+        ("round(up, 7px, -5px)", 10.0),
+        ("round(down, 7px, -5px)", 5.0),
+        ("round(7.5px, -5px)", 10.0),
+        ("round(to-zero, 7px, -5px)", 5.0),
+        ("round(nearest, 6px, -5px)", 5.0),
+    ],
+)
+def test_round_ignores_the_sign_of_the_step(value: str, px: float) -> None:
+    # CSS Values 4, 10.3: up and down name the multiple towards +inf and -inf.
+    assert parse_sizes(value, Environment(800)) == px

@@ -54,6 +54,8 @@ issue codes of 0.2.0. Code written for 0.2.0 runs unchanged.
 - A NaN argument to `min`, `max`, `clamp` or `hypot` makes the size invalid in any
   position; it used to count only as the first argument. `sign()` of NaN is NaN, so the
   size is invalid instead of using 0.
+- `round()` with a negative step rounds in the direction its strategy names; the sign of
+  the step no longer flips `up` and `down`.
 - `srcset select --json` writes `null` for an infinite density instead of `Infinity`,
   which is not JSON.
 

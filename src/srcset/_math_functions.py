@@ -25,7 +25,9 @@ def _numbers(args: list[Quantity]) -> bool:
 
 
 def _round(strategy: str, a: float, b: float) -> float:
-    # A zero step divides by zero; apply() turns that into NaN, which is invalid.
+    # A zero step divides by zero; apply() turns that into NaN, which is invalid. The
+    # multiples of -b are those of b, so only the size of the step matters.
+    b = abs(b)
     ratio = a / b
     if strategy == "up":
         steps = math.ceil(ratio)
