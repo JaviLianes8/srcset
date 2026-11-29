@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 
 import pytest
 
@@ -167,3 +168,25 @@ class _Duck:
 def test_parse_names_the_wrong_type(value: object) -> None:
     with pytest.raises(TypeError, match="srcset value must be a str"):
         parse(value)  # type: ignore[arg-type]
+
+
+def test_type_errors_name_the_argument() -> None:
+    env = Environment(800)
+    cases: list[tuple[Callable[[], object], str]] = [
+        (lambda: parse_sizes(1, env), "sizes value must be a str"),  # type: ignore[arg-type]
+        (lambda: parse_sizes("1px", 1), "environment must be an Environment"),  # type: ignore[arg-type]
+        (lambda: parse_sizes("auto", env, auto_width="1"), "auto_width must be a number"),  # type: ignore[arg-type]
+        (lambda: source_set("a", env, src=1), "src must be a str"),  # type: ignore[arg-type]
+        (lambda: validate(1), "srcset value must be a str"),  # type: ignore[arg-type]
+        (lambda: validate("a", 1), "sizes value must be a str or None"),  # type: ignore[arg-type]
+        (lambda: build("a"), "not a string"),  # type: ignore[arg-type]
+        (lambda: build([("a", 1)]), "must both be str"),  # type: ignore[list-item]
+        (lambda: Candidate(1), "url must be a str"),  # type: ignore[arg-type]
+        (lambda: Candidate("a", 1.0), "width must be an int"),  # type: ignore[arg-type]
+        (lambda: Candidate("a", 1, height="2"), "height must be an int"),  # type: ignore[arg-type]
+        (lambda: Candidate("a", density="2"), "density must be a number"),  # type: ignore[arg-type]
+        (lambda: Environment(800, font_size="16"), "font_size must be a number"),  # type: ignore[arg-type]
+    ]
+    for call, message in cases:
+        with pytest.raises(TypeError, match=message):
+            call()
