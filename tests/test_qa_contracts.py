@@ -4,8 +4,18 @@ from __future__ import annotations
 
 import pytest
 
-from srcset import Candidate, Environment, ImageSource, build, parse, parse_sizes, select
+from srcset import (
+    Candidate,
+    Environment,
+    ImageSource,
+    build,
+    parse,
+    parse_sizes,
+    select,
+    validate,
+)
 from srcset._cli import main
+from srcset._css_tokens import tokenize
 
 
 def test_only_a_closing_paren_ends_an_open_descriptor_paren() -> None:
@@ -34,3 +44,25 @@ def test_cli_height_is_unknown_unless_given(capsys: pytest.CaptureFixture[str]) 
     assert main(["select", value, "--sizes", sizes]) == 0
     assert main(["select", value, "--sizes", sizes, "--height", "600"]) == 0
     assert capsys.readouterr().out.split() == ["b.png", "a.png"]
+
+
+def test_a_dot_without_a_digit_is_not_a_fraction() -> None:
+    assert [(t.kind, t.value) for t in tokenize("1.px")] == [
+        ("number", "1"),
+        ("delim", "."),
+        ("ident", "px"),
+    ]
+    assert parse_sizes("1.px", Environment(800, 600)) == 800.0
+
+
+@pytest.mark.parametrize("condition", ["(width == 800px)", "(800px = width = 800px)"])
+def test_equality_never_combines_in_a_range(condition: str) -> None:
+    assert parse_sizes(f"{condition} 10px, 100vw", Environment(800, 600)) == 800.0
+    assert [i.code for i in validate("a 1w", f"{condition} 10px, 100vw")] == ["invalid-sizes"]
+    assert parse_sizes("(width = 800px) 10px, 100vw", Environment(800, 600)) == 10.0
+
+
+def test_a_long_duplicate_width_is_reported() -> None:
+    width = "7" * 5000
+    (issue,) = validate(f"a {width}w, b {width}w", sizes="100vw")
+    assert issue.code == "duplicate-width" and len(issue.message) < 200
