@@ -36,8 +36,8 @@ issue codes of 0.2.0. Code written for 0.2.0 runs unchanged.
 ### Fixed
 
 - The repr of a `Candidate` with a width or height of more than 4,300 digits no longer
-  raises `ValueError`, and `build` reports a wrong item type with `TypeError` whatever its
-  size.
+  raises `ValueError`, and `build` reports a wrong item with `TypeError` whatever its size;
+  the message now names the item's type instead of repeating its value.
 - `auto_width` too large for a float raises `SrcsetError`, as `Environment` does, instead
   of `OverflowError`.
 - `validate` reports a supported media feature with a value of the wrong type, such as
