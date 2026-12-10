@@ -1,5 +1,7 @@
 # srcset
 
+[![Lianes8 Certified](https://lianes8studio.com/certified/lianes8-certified-badge.svg)](https://lianes8studio.com/certified)
+
 Parse, build, check and resolve the HTML `srcset` and `sizes` attributes with the WHATWG
 algorithms, checked against the web-platform-tests cases browsers run: which candidates
 survive, what layout width `sizes` gives, and which image a browser fetches for a viewport
